@@ -84,7 +84,7 @@ section.blk>h2 small{font:600 14px var(--sans);color:var(--soft)}
   <p>Страны · вопросы · изменения тонов · слова</p>
   <div class="legend"><span class="t1">1 тон ā</span><span class="t2">2 тон á</span><span class="t3">3 тон ǎ</span><span class="t4">4 тон à</span></div>
 </header>
-<nav class="jump"><a href="#s0">Карточки</a><a href="#s1">Слова</a><a href="#s2">Диалог</a><a href="#s3">Страны</a><a href="#s4">Тоны</a><a href="#s5">Еда и напитки</a><a href="#s6">Места</a><a href="#s7">Глаголы</a></nav>
+<nav class="jump"><a href="#s0">Карточки</a><a href="#s1">Слова</a><a href="#s2">Диалог</a><a href="#s3">Страны</a><a href="#s4">Тоны</a><a href="#s5">Еда и напитки</a><a href="#s6">Места</a><a href="#s7">Глаголы</a><a href="#s8">Циберная 3.1</a><a href="#s9">Циберная 3.4</a></nav>
 
 <section class="blk" id="s0"><h2>卡片 <small>карточки со словами</small></h2>
   <div class="chips" id="cGr"></div>
@@ -139,6 +139,8 @@ section.blk>h2 small{font:600 14px var(--sans);color:var(--soft)}
 <section class="blk" id="s5"><h2>食物 <small>еда и напитки</small></h2><div class="box" id="food"></div><div class="grid" id="g5" style="margin-top:14px"></div></section>
 <section class="blk" id="s6"><h2>地方 <small>места</small></h2><div class="grid" id="g6"></div></section>
 <section class="blk" id="s7"><h2>动词 <small>глаголы и слова места</small></h2><div class="box" id="vb"></div></section>
+<section class="blk" id="s8"><h2>生词 <small>Циберная 3.1</small></h2><div class="grid" id="g8"></div></section>
+<section class="blk" id="s9"><h2>汉字 <small>Циберная 3.4</small></h2><div class="grid" id="g9"></div></section>
 <footer>Цвет слога = его тон</footer>
 </div>
 
@@ -148,7 +150,7 @@ function col(s){return s.replace(/[^\s\[\]\(\)\/–→{},.]+/g,function(w){for(v
 document.querySelectorAll('[data-p]').forEach(function(e){e.innerHTML=col(e.getAttribute('data-p'))});
 function w(h,p,r){return '<div class="w"><span class="h">'+h+'</span><span class="p">'+col(p)+'</span><span class="r">'+r+'</span></div>'}
 function row(h,p,r){return '<div class="row"><span class="h">'+h+'</span><span class="p">'+col(p)+'</span><span class="r">'+r+'</span></div>'}
-var CARDS=[],CAT={g1:'Основные',g3:'Страны',food:'Еда',g5:'Напитки и фрукты',g6:'Места',vb:'Глаголы'};
+var CARDS=[],CAT={g1:'Основные',g3:'Страны',food:'Еда',g5:'Напитки и фрукты',g6:'Места',vb:'Глаголы',g8:'Циберная 3.1',g9:'Циберная 3.4'};
 function fill(id,a,f){document.getElementById(id).innerHTML=a.map(function(x){return f(x[0],x[1],x[2])}).join('');
   if(CAT[id])a.forEach(function(x){if(!CARDS.some(function(c){return c.h===x[0]}))CARDS.push({h:x[0],p:x[1],r:x[2],g:CAT[id]})})}
 fill('g1',[['是','shì','связка есть; быть; являться'],['哪','nǎ','какой'],['国','guó','страна, государство'],['人','rén','человек'],['从','cóng','из; от; с'],['哪儿 / 哪里','nǎr ér / nǎlǐ','где?, куда?'],['来','lái','прийти, приехать']],w);
@@ -163,6 +165,8 @@ fill('food',[['包子','bāo zi','баоцзы'],['饺子','jiǎo zi','пель�
 fill('g5',[['水','shuǐ','Вода'],['茶','chá','Чай'],['牛奶','niú nǎi','Молоко'],['咖啡','kā fēi','Кофе'],['可乐','kě lè','Кока-кола'],['果汁','guǒ zhī','Сок'],['汽水','qì shuǐ','Газировка'],['草莓','cǎo méi','Клубника'],['西瓜','xī guā','Арбуз'],['苹果','píng guǒ','Яблоко'],['葡萄','pú táo','Виноград'],['橙子','chéng zi','Апельсин'],['香蕉','xiāng jiāo','Банан'],['橘子','jú zi','Мандарин']],w);
 fill('g6',[['邮局','yóu jú','почта'],['学校','xué xiào','Школы'],['银行','yín háng','Банки'],['博物馆','bó wù guǎn','Музеи'],['公交车站','gōng jiāo chē zhàn','Остановки'],['公园','gōng yuán','Парки'],['商店','shāng diàn','Магазины'],['电影院','diàn yǐng yuàn','Кинотеатр'],['图书馆','tú shū guǎn','Библиотека'],['大学','dà xué','ВУЗ'],['餐厅','cān tīng','Ресторан'],['饭馆','fàn guǎn','Кафе'],['酒店','jiǔ diàn','Отели'],['药店','yào diàn','Аптека'],['医院','yīyuàn','Больница']],w);
 fill('vb',[['去','qù','идти, проходить'],['哪儿 / 哪里','nǎr / nǎlǐ','где, куда'],['在','zài','находиться, в, на']],row);
+fill('g8',[['家','jiā','семья, дом'],['有','yǒu','есть, располагать'],['几','jǐ','сколько'],['口','kǒu','счётное слово (для людей в семье)'],['的','de','притяжательная частица'],['照片','zhàopiàn','фото, фотография'],['做','zuò','делать'],['工作','gōngzuò','работать; работа'],['医生','yīshēng','врач'],['弟弟','dìdi','младший брат'],['哥哥','gēge','старший брат'],['一共','yígòng','всего'],['个','gè','счётное слово общего пользования'],['两','liǎng','два'],['姐姐','jiějie','старшая сестра'],['还','hái','кроме того'],['谁','shéi','кто'],['妹妹','mèimei','младшая сестра'],['没','méi','нет'],['狗','gǒu','собака'],['贝贝','Bèibei','Бэйбэй, кличка']],w);
+fill('g9',[['工','gōng','работа'],['弓','gōng','лук'],['山','shān','гора'],['儿','ér','сын'],['天','tiān','небо, день'],['中','zhōng','середина'],['张','zhāng','Чжан (фамилия)'],['茶','chá','чай'],['岁','suì','год (о возрасте)'],['英语','Yīngyǔ','английский язык']],w);
 
 /* ---------- карточки ---------- */
 (function(){
