@@ -152,7 +152,7 @@ function w(h,p,r){return '<div class="w"><span class="h">'+h+'</span><span class
 function row(h,p,r){return '<div class="row"><span class="h">'+h+'</span><span class="p">'+col(p)+'</span><span class="r">'+r+'</span></div>'}
 var CARDS=[],CAT={g1:'Основные',g3:'Страны',food:'Еда',g5:'Напитки и фрукты',g6:'Места',vb:'Глаголы',g8:'Циберная 3.1',g9:'Циберная 3.4'};
 function fill(id,a,f){document.getElementById(id).innerHTML=a.map(function(x){return f(x[0],x[1],x[2])}).join('');
-  if(CAT[id])a.forEach(function(x){if(!CARDS.some(function(c){return c.h===x[0]}))CARDS.push({h:x[0],p:x[1],r:x[2],g:CAT[id]})})}
+if(CAT[id])a.forEach(function(x){if(!CARDS.some(function(c){return c.h===x[0]&&c.g===CAT[id]}))CARDS.push({h:x[0],p:x[1],r:x[2],g:CAT[id]})})}
 fill('g1',[['是','shì','связка есть; быть; являться'],['哪','nǎ','какой'],['国','guó','страна, государство'],['人','rén','человек'],['从','cóng','из; от; с'],['哪儿 / 哪里','nǎr ér / nǎlǐ','где?, куда?'],['来','lái','прийти, приехать']],w);
 document.getElementById('qa').innerHTML=
 '<div class="q"><div class="h">你是哪国人?</div><div class="p">'+col('nǐ shì nǎ guó rén ?')+'</div><div class="r">Ты из какой страны?</div></div>'+
