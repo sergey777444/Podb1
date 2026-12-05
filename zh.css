@@ -1,0 +1,101 @@
+:root,[data-theme="light"]{--t1:#1d4ed8;--t2:#0f8a5f;--t3:#b7791f;--t4:#c8321e}
+[data-theme="dark"]{--t1:#7aa2ff;--t2:#4fd1a0;--t3:#f0b44c;--t4:#ff7b63}
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}
+.zh{font-family:"Noto Serif SC","Songti SC",Georgia,serif}
+.legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px;font:700 13px var(--sans)}
+.legend span{padding:3px 10px;border:2px solid currentColor;border-radius:99px;background:var(--card)}
+.panel{margin-bottom:16px}
+.chips.cat .chip{padding:7px 12px}
+.form-control{margin-top:14px}
+.deck{height:340px}
+.hint{text-align:center;margin:14px 0 4px}
+.note{min-height:16px;margin-top:8px;text-align:center;color:var(--soft);font-size:12px}
+.deck .big.zh{font:700 clamp(44px,15vw,80px)/1.1 "Noto Serif SC","Songti SC",Georgia,serif;color:var(--blue);word-break:break-word}
+.deck .big.zh.sm{font-size:clamp(32px,10vw,52px)}
+.deck .big.ru{font-style:normal;font-family:var(--sans);font-size:clamp(22px,6.5vw,30px);color:var(--blue)}
+.deck .py{font:600 clamp(22px,6.5vw,30px) var(--sans)}
+
+/* порядок черт */
+.stroke{display:none;margin:12px 4px;padding:10px;border:2px dashed var(--line);border-radius:14px;background:var(--card);text-align:center}
+.stroke .st{margin-bottom:8px;color:var(--soft);font:700 12px var(--sans)}
+.sgrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sg{width:96px;height:96px;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;cursor:pointer;background:linear-gradient(var(--grid),var(--grid)) center/1px 100% no-repeat,linear-gradient(var(--grid),var(--grid)) center/100% 1px no-repeat,var(--bg)}
+.sg svg{display:block}
+.sgerr{padding:8px;color:var(--soft);font:13px var(--sans)}
+
+/* ввод пиньиня на карточках */
+.pyform{display:flex;gap:8px;margin:12px 4px 6px}
+.pyform input{flex:1;min-width:0;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);outline:none;font:600 16px var(--sans)}
+.pyform input.good{border-color:var(--green);background:var(--ok-bg)}
+.pyform input.bad{border-color:var(--red);background:var(--no-bg);animation:shk .35s}
+.pyform button{padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--yel);color:#1b1f3b;box-shadow:3px 3px 0 var(--shc);font:800 14px var(--sans)}
+.pyres{min-height:20px;margin:0 4px 6px;text-align:center;font:600 14px var(--sans)}
+.pyres.good{color:var(--green)}.pyres.bad{color:var(--red)}
+@media (prefers-reduced-motion:reduce){.pyform input.bad{animation:none}}
+
+/* список */
+.group{margin-bottom:22px}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 4px 10px}
+.gh h2{font:italic 800 16px var(--serif)}.gh small{color:var(--soft);font-weight:700;white-space:nowrap}
+.w{display:flex;gap:12px;align-items:center;margin-bottom:8px;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;user-select:none}
+.w:active{transform:translate(2px,2px)}
+.w.ok{background:var(--ok-bg);border-color:var(--green)}
+.chk{flex:0 0 26px;height:26px;display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;color:transparent;font-size:14px;font-weight:800}
+.w.ok .chk{background:var(--green);border-color:var(--green);color:#fff}
+.w .hz{flex:0 0 auto;min-width:48px;font:700 26px/1.1 "Noto Serif SC","Songti SC",Georgia,serif;word-break:keep-all}
+.w .py{font:700 15px var(--sans)}
+.w .ru2{margin-top:1px;color:var(--soft);font-size:13px;font-weight:600}
+
+/* тест */
+#tSetup[hidden],#tRun[hidden],#tRes[hidden]{display:none}
+.t-box{margin-bottom:14px}
+.t-lab{margin:16px 0 6px;color:var(--soft);font:800 11px var(--sans);letter-spacing:.07em;text-transform:uppercase}
+.t-lab:first-child{margin-top:0}
+.t-help{margin:6px 0 0;color:var(--soft);font-size:12px;line-height:1.45}
+.t-chips{display:flex;flex-wrap:wrap;gap:6px}
+.t-chips .chip{padding:7px 12px}
+.t-n{width:84px;padding:7px 10px;border:2px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:700 13px var(--sans);outline:none}
+.t-btn{padding:12px 16px;border:2px solid var(--line);border-radius:12px;background:var(--yel);color:#1b1f3b;font:800 15px var(--sans);box-shadow:3px 3px 0 var(--shc);cursor:pointer}
+.t-btn:active{transform:translate(3px,3px);box-shadow:none}
+.t-btn:disabled{opacity:.5}
+.t-btn.ghost{background:var(--card);color:var(--ink)}
+.t-btn.full{display:block;width:100%;margin-top:16px}
+.t-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.t-act .t-btn{flex:1 1 auto}
+.t-top{display:flex;justify-content:space-between;margin:0 2px 8px;font-weight:800;font-size:13px}
+.t-q{margin-top:14px;padding:18px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);box-shadow:4px 4px 0 var(--shc);text-align:center}
+.t-ask{color:var(--soft);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.t-big{margin-top:8px;font:700 44px/1.15 "Noto Serif SC","Songti SC",Georgia,serif;word-break:break-word}
+.t-big.ru{font-family:var(--sans);font-size:24px;color:var(--blue)}
+.t-sub{margin-top:6px;color:var(--soft);font-size:13px;font-weight:600}
+.t-sub.ru{color:var(--blue);font-weight:700}
+.t-in{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 18px var(--sans);outline:none}
+.t-in:focus{box-shadow:3px 3px 0 var(--yel)}
+.t-opt{display:block;width:100%;margin-top:8px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 15px var(--sans);text-align:left;cursor:pointer}
+.t-opt.zh{font:700 22px "Noto Serif SC","Songti SC",Georgia,serif}
+.t-opt.ok{background:var(--ok-bg);border-color:var(--green)}
+.t-opt.no{background:var(--no-bg);border-color:var(--red)}
+.t-kb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.t-kb button{min-width:40px;height:40px;padding:0 9px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 18px var(--sans);box-shadow:2px 2px 0 var(--shc);cursor:pointer}
+.t-kb button:active{transform:translate(2px,2px);box-shadow:none}
+.t-fb{margin-top:12px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5}
+.t-fb.ok{background:var(--ok-bg);border-color:var(--green)}
+.t-fb.no{background:var(--no-bg);border-color:var(--red)}
+.t-fb .e{margin-top:4px;color:var(--soft);font-size:13px}
+.t-score{text-align:center;font:800 46px var(--serif)}
+.t-wr{margin-top:8px;padding:10px 12px;border:2px solid var(--red);border-radius:12px;background:var(--no-bg);font-size:14px;line-height:1.5}
+.t-wr .e{color:var(--soft);font-size:12.5px}
+
+/* конспект */
+.rule{margin:14px 0;border-left:12px solid var(--red)}
+.rule h3{margin-bottom:8px;font:italic 800 18px var(--serif)}
+.ex{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;align-items:baseline;padding:5px 0;font-size:20px}
+.ex .p{font:600 15px var(--sans)}.ex .r{font:14px var(--sans);color:var(--soft)}
+.callout{margin:10px 0;padding:10px 12px;border:2px dashed var(--red);border-radius:10px;background:var(--no-bg);font:15px/1.5 var(--sans)}
+.phone{font:700 22px var(--sans);letter-spacing:.06em}
+.ml{font:16px var(--sans);color:var(--soft)}
+.qa{display:grid;gap:12px}
+.q,.a{max-width:92%;padding:10px 14px;background:var(--card);border:2px solid var(--line);border-radius:14px}
+.q{border-bottom-left-radius:2px;box-shadow:3px 3px 0 var(--shc)}
+.a{margin-left:auto;border-color:var(--blue);border-bottom-right-radius:2px;box-shadow:3px 3px 0 var(--blue-s)}
+.q .h,.a .h{font:22px "Noto Serif SC","Songti SC",Georgia,serif}.q .p,.a .p{font:600 15px var(--sans)}.q .r,.a .r{font:14px var(--sans);color:var(--soft)}
