@@ -631,9 +631,6 @@
     'æ': ['apple','perhaps','passenger','hijacker','black','Miss Bradley','Anne','Amsterdam','Alice','Miss Allen','slacks','camera','lavatory','travelling','handbag','left hand']
   };
 
-  /* ---------- китайские слова для окна прогресса (копия списков из china.html — при правке менять в обоих местах; id = иероглифы) ---------- */
-  const CH_WORDS = {"Основные": ["是", "哪", "国", "人", "从", "哪儿 / 哪里", "来"], "Страны": ["俄罗斯", "中国", "白俄罗斯", "美国", "英国", "法国", "加拿大", "韩国", "日本", "新加坡", "马来西亚", "澳大利亚"], "Еда": ["包子", "饺子", "面条", "馒头", "米饭"], "Напитки и фрукты": ["水", "茶", "牛奶", "咖啡", "可乐", "果汁", "汽水", "草莓", "西瓜", "苹果", "葡萄", "橙子", "香蕉", "橘子"], "Места": ["邮局", "学校", "银行", "博物馆", "公交车站", "公园", "商店", "电影院", "图书馆", "大学", "餐厅", "饭馆", "酒店", "药店", "医院"], "Глаголы": ["去", "在"]};
-
   /* ---------- слова устного английского: списки лежат в words-data.js (EN_WORDS) и words-vb.js (EN_VB, Vocabulary Builder) ---------- */
   function loadScriptOnce(src, prop) {
     return new Promise(res => {
@@ -653,6 +650,12 @@
   /* латынь: лексические минимумы лежат в words-latin.js (LAT_WORDS); ключ слова в сохранении — лемма (w[0]) */
   async function loadLatWords() {
     return loadScriptOnce('words-latin.js?v=1', 'LAT_WORDS');
+  }
+  /* китайский: два преподавателя; слова лежат в words-chinese-wang.js (ZH_WANG) и words-chinese-cibernaya.js (ZH_CIB); ключ слова — иероглифы (w[0]) */
+  async function loadZhTeachers() {
+    const w = await loadScriptOnce('words-chinese-wang.js?v=1', 'ZH_WANG');
+    const c = await loadScriptOnce('words-chinese-cibernaya.js?v=1', 'ZH_CIB');
+    return [['Ван Юньдун', w, 'chinese-wang.html'], ['Циберная', c, 'chinese-cibernaya.html']];
   }
   /* ключ слова в сохранении — само слово: выученное в одной категории считается выученным во всех */
   const enKey = (g, w) => w[0];
@@ -733,7 +736,8 @@
     ['phonetics.html', '🔤', 'Фонетика'],
     ['words.html', '🇬🇧', 'Слова'],
     ['latin.html', '🏛️', 'Латынь'],
-    ['china.html', '🀄', 'Китайский'],
+    ['chinese-wang.html', '🀄', 'Ван Ю.'],
+    ['chinese-cibernaya.html', '🈶', 'Циберная'],
     ['irregular.html', '📐', 'Глаголы']
   ];
   /* неподтверждённые не видят Конспекты, Базу и Журнал */
@@ -832,6 +836,7 @@
     const GR = await loadScriptOnce('irregular-data.js?v=1', 'IRREGULAR_VERBS');
     const EN = await loadEnWords();
     const LA = await loadLatWords();
+    const ZH = await loadZhTeachers();
 
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -900,22 +905,20 @@
       }).join('') +
       `<a class="go" href="irregular.html">Открыть карточки</a>` : '';
 
-    /* китайский */
-    const chKeys = Object.keys(CH_WORDS);
-    const chTotal = chKeys.reduce((n, k) => n + CH_WORDS[k].length, 0);
-    const chDone = chKeys.reduce((n, k) => n + CH_WORDS[k].filter(w => chLearned.has(w)).length, 0);
-    const chPct = chTotal ? Math.round(chDone / chTotal * 100) : 0;
-
-    const chHtml =
-      `<h4>🀄 Китайский</h4>
-       <div class="sub">Выучено слов: ${chDone} из ${chTotal} (${chPct}%)</div>
-       <div class="bar"><i style="width:${chPct}%"></i></div>` +
-      chKeys.map(k => {
-        const list = CH_WORDS[k], n = list.filter(w => chLearned.has(w)).length;
-        return `<div class="grp"><div class="gh"><span>${esc(k)}</span><small>${n} / ${list.length}</small></div>
-          <div class="ch">${list.map(w => `<span class="${chLearned.has(w) ? 'ok' : ''}">${chLearned.has(w) ? '✓ ' : ''}${esc(w)}</span>`).join('')}</div></div>`;
-      }).join('') +
-      `<a class="go" href="china.html">Открыть карточки</a>`;
+    /* китайский: два преподавателя, слово считается по иероглифу */
+    const zhUniq = groups => { const s = new Set(); groups.forEach(x => x.words.forEach(w => s.add(w[0]))); return [...s]; };
+    const chHtml = ZH.map(([name, groups, href]) => {
+      const all = zhUniq(groups), d = all.filter(w => chLearned.has(w)).length;
+      const p = all.length ? Math.round(d / all.length * 100) : 0;
+      return `<h4>🀄 Китайский · ${esc(name)}</h4>
+        <div class="sub">Выучено слов: ${d} из ${all.length} (${p}%)</div>
+        <div class="bar"><i style="width:${p}%"></i></div>` +
+        groups.map(g => {
+          const n = g.words.filter(w => chLearned.has(w[0])).length;
+          return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
+            <div class="ch">${g.words.map(w => `<span class="${chLearned.has(w[0]) ? 'ok' : ''}">${chLearned.has(w[0]) ? '✓ ' : ''}${esc(w[0])}</span>`).join('')}</div></div>`;
+        }).join('') + `<a class="go" href="${href}">Открыть карточки</a>`;
+    }).join('');
 
     /* выбор предмета: запоминаем в браузере */
     const SUBJ = [['all', 'Все'], ['en', '🇬🇧 Английский'], ['la', '🏛️ Латынь'], ['ph', '🔤 Фонетика'], ['ch', '🀄 Китайский'], ['gr', '📐 Грамматика']];
