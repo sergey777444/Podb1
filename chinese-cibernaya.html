@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Китайский: Циберная — ФЛ1-ПОДб-11</title>
+<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="zh.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
+<script src="words-chinese-cibernaya.js?v=1"></script>
+<script src="app.js?v=24"></script>
+</head>
+<body>
+<div class="container narrow">
+  <header class="hero">
+    <span class="badge">🎓 ФЛ1 • ПОДб-11</span>
+    <h1>🇨🇳 Китайский · Циберная</h1>
+    <p>Уроки 1–4: слова, дополнительные слова и иероглифы</p>
+    <div class="legend"><span class="t1">1 тон ā</span><span class="t2">2 тон á</span><span class="t3">3 тон ǎ</span><span class="t4">4 тон à</span></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="c">Карточки</button>
+    <button role="tab" aria-selected="false" data-t="l">Список</button>
+    <button role="tab" aria-selected="false" data-t="t">Тест</button>
+    <button role="tab" aria-selected="false" data-t="n">Конспект</button>
+  </nav>
+
+  <div class="box panel">
+    <div class="stat"><span id="st1">Выучено 0 из 0</span><span id="st2">0%</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="chips scroll cat" id="grChips"></div>
+  </div>
+
+  <section id="c" class="pane on">
+    <div class="chips" id="dirChips"></div>
+    <div class="deck" id="deck"></div>
+    <div class="stroke" id="stroke"></div>
+    <form class="pyform" id="pyForm" autocomplete="off">
+      <input id="pyIn" type="text" placeholder="Введите пиньинь (ni hao, nǐ hǎo или ni3 hao3)" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button type="submit">Проверить</button>
+    </form>
+    <div class="pyres" id="pyRes"></div>
+    <div class="ctl">
+      <button class="no" id="bNo" aria-label="Повторить">✕</button>
+      <button class="sm" id="bUndo" aria-label="Вернуть">↺</button>
+      <button class="ok" id="bOk" aria-label="Выучил">✓</button>
+    </div>
+    <p class="hint">Тап — перевернуть · вправо — выучил · влево — повторить · или введите пиньинь</p>
+  </section>
+
+  <section id="l" class="pane">
+    <div class="chips" id="stChips"></div>
+    <input type="search" id="q" class="form-control" placeholder="🔍 Поиск по иероглифу, пиньиню или переводу…" autocomplete="off">
+    <div class="hint">Нажми на слово, чтобы отметить его выученным</div>
+    <div id="list"></div>
+  </section>
+
+  <section id="t" class="pane">
+    <div id="tSetup"></div>
+    <div id="tRun" hidden></div>
+    <div id="tRes" hidden></div>
+  </section>
+
+  <section id="n" class="pane"></section>
+  <div class="note" id="note"></div>
+</div>
+
+<script>window.ZH_WORDS=window.ZH_CIB;window.ZH_CFG={id:'cibernaya',key:'chinese_learned_words'};</script>
+<script src="zh-app.js?v=1"></script>
+</body>
+</html>
