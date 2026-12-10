@@ -41,6 +41,16 @@ h2.dlg i{flex:none;width:28px;height:28px;display:grid;place-items:center;border
 .row.blur .bub{filter:blur(7px);cursor:pointer;user-select:none;-webkit-user-select:none;transition:filter .2s}
 .row.blur.peek .bub{filter:none}
 
+/* ---- британская транскрипция (Cambridge) ---- */
+.ph{margin-top:7px;padding:5px 9px;border-left:3px solid var(--line);border-radius:4px 8px 8px 4px;background:rgba(127,127,127,.12);color:var(--soft);font:500 14px/1.55 "DejaVu Sans","Charis SIL","Segoe UI",system-ui,sans-serif;letter-spacing:.01em;word-break:break-word}
+.ph .sl{opacity:.55;font-weight:400}
+.a .ph{border-left-color:var(--blue)}
+.b .ph{border-left-color:var(--red)}
+body.hide-ph .ph{display:none}
+.phtog{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);font:800 12px var(--sans);letter-spacing:.03em;cursor:pointer}
+.phtog .ipa-font{font-weight:600;font-size:14px}
+.phtog[aria-pressed="true"]{background:var(--yel);color:#1b1f3b}
+
 /* ---- ввод транскрипции ---- */
 .tform{display:flex;gap:8px;margin:0 4px 8px}
 .tform input{flex:1;min-width:0;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);outline:none;font:600 18px "DejaVu Sans","Charis SIL","Segoe UI",system-ui,sans-serif}
@@ -279,6 +289,181 @@ MARY: Oh! Then where’s the other one?
 CLAIRE: It’s over there under the chair.`]
 ];
 
+/* ---------- британская транскрипция (стиль Cambridge Dictionary) ----------
+   Порядок как в DL: по одной строке на реплику, в том же порядке.
+   Ремарки в скобках («(pointing)» и т. п.) не транскрибируются. */
+const TRN=[
+/* iː */`wɒt wʊd juː laɪk tə iːt, ˈiː.dɪθ
+ə miːt ˈsæn.wɪdʒ
+dʒiːn, wʊd juː laɪk ə miːt ˈsæn.wɪdʒ ɔː ə tʃiːz ˈsæn.wɪdʒ
+ə tʃiːz ˈsæn.wɪdʒ pliːz, ˈpiː.tə
+ɡʊd ˈiːv.nɪŋ
+ɡʊd ˈiːv.nɪŋ. wiːl həv wʌn miːt ˈsæn.wɪdʒ ənd tuː tʃiːz ˈsæn.wɪdʒ.ɪz
+ənd θriː tiːz, pliːz
+wʌn miːt ˈsæn.wɪdʒ, tuː tʃiːz ˈsæn.wɪdʒ.ɪz ənd θriː tiːz`,
+/* ɪ */`ɪz tɪm ɪn
+ɪz hiː ˈkʌm.ɪŋ tə ðə ˈpɪk.tʃəz
+tɪmz ɪl
+hɪə hiː ɪz! həˈləʊ, tɪm
+həˈləʊ, bɪl
+ɑː juː ɪl, tɪm
+ɪz ɪt ən ˈɪn.trəs.tɪŋ fɪlm
+ɪts bɪɡ dʒɪm ənd ði ˈɪn.di.ənz
+ənd ɪt bɪˈɡɪnz ɪn sɪks ˈmɪn.ɪts
+ɪf jɔː ɪl, tɪm
+kwɪk! ɔː wiːl mɪs ðə bɪˈɡɪn.ɪŋ əv ðə fɪlm`,
+/* e */`həˈləʊ ˈel.ən. həˈləʊ ben. həˈləʊ ˈdʒen.i
+həˈləʊ ˈed.i. hæv ə ˌsɪɡ.ərˈet
+θæŋks, ben
+help jɔːˈself tə ˈwɪs.ki
+ɪts ɒn ðə ʃelf
+haʊ dɪd juː spend jɔː ˈhɒl.ə.deɪ, ˈed.i
+aɪ went tər əˈmer.ɪ.kə, wɪð ə frend
+wel!
+wiː ɑːr ɔːl ˈdʒel.əs
+wɒz ɪt ɪkˈspen.sɪv
+jes, ˈver.i. aɪv spent ˈev.rɪ.θɪŋ
+ˈhæv.ənt juː ˈen.i ˈmʌn.i left
+jes, ˈdʒen.i. ten pens`,
+/* æ */`ˈæl.ɪs! pəˈhæps ðæt ˈpæs.ɪn.dʒə ɪz ə ˈhaɪ.dʒæk.ə
+wɪtʃ ˈpæs.ɪn.dʒə, æn? ðæt sæd mæn wɪð ðə ˈkæm.rə? hiːz ˈweə.rɪŋ blæk slæks ənd ə ˈdʒæk.ɪt
+nəʊ. ðæt fæt ˈleɪ.di wɪð ðə bɪɡ blæk ˈhænd.bæɡ ɪn hɜː left hænd
+ɪz ʃiː ˈstæn.dɪŋ nekst tə ðə ˈlæv.ə.tri
+jes. ʃiːz ˈtræv.əl.ɪŋ tuː ˌæm.stəˈdæm
+jɔː mæd, æn, aɪ dəʊnt ˌʌn.dəˈstænd. juː siː, wen ʃiː went ˈɪn.tuː ðə ˈlæv.ə.tri, ʃiː ˈdɪd.ənt hæv ðæt ˈhænd.bæɡ ɪn hɜː hænd, ənd naʊ ʃiːz
+ˈev.ri.bɒd.i stænd! aɪm ə ˈhaɪ.dʒæk.ə. ənd ɪn ðɪs ˈhænd.bæɡ, aɪ hæv ə
+bæŋ`,
+/* ʌ */`ˈhʌn.i, waɪ ɑː juː səʊ sæd? ˈhʌn.i, waɪ ɑː juː səʊ ʌnˈhæp.i? aɪ dəʊnt ˌʌn.dəˈstænd
+juː dəʊnt lʌv miː, rʌs
+bʌt, ˈhʌn.i, aɪ lʌv juː ˈver.i mʌtʃ
+ðæts ʌnˈtruː. juː lʌv maɪ ˈkʌz.ən, ˈsʌn.i. juː θɪŋk ðæt ʃiːz ˈlʌv.li ənd aɪm ˈʌɡ.li
+ˈdʒæn.ɪt, dʒʌst wʌns lɑːst mʌnθ aɪ tʊk ˈsʌn.i aʊt fɔː lʌntʃ. juː ˈmʌs.ənt ˈwʌr.i. aɪ laɪk jɔː ˈkʌm.pə.ni mʌtʃ ˈbet.ə ðən ˈsʌn.iz
+əʊ, ʃʌt ʌp, rʌs
+bʌt, ˈhʌn.i, aɪ θɪŋk jɔː ˈwʌn.də.fəl. juː ˈmʌs.ənt
+əʊ, ʃʌt ʌp`,
+/* ɑː */`weəz jɔː ɡlɑːs, ˈbɑː.bə.rə
+ɪts ɒn ðə bɑː
+ˈbɑː.bə.rə! ˈmɑː.ɡrət! kʌm ˈɪn.tə ðə ˈɡɑː.dən! ˈmɑː.θə ənd tʃɑːlz ɑː ˈdɑːn.sɪŋ ɪn ðə dɑːk
+ɪn ðə ˈɡɑː.dən? wɒt ə lɑːf! səʊ ðeɪ ɑː! ðeə ˈdɑːn.sɪŋ ɒn ðə ɡrɑːs
+ðeə ˈdɑːn.sɪŋ ˈʌn.də ðə stɑːz
+ənd ˈɑː.nəldz ˈpleɪ.ɪŋ hɪz ɡɪˈtɑː
+ˈdʌz.ənt ˈmɑː.θə lʊk smɑːt
+lʊk æt tʃɑːlz! wɒt ə ˈmɑː.vəl.əs ˈdɑːn.sə
+ɑː! lets teɪk ə ˈfəʊ.tə.ɡrɑːf əv ˈmɑː.θə ənd tʃɑːlz
+wiː kɑːnt. ɪts tuː dɑːk`,
+/* ɒ */`wɒts rɒŋ wɪð juː, ˈmɪs.ɪz blɒɡz
+wɒts rɒŋ wɪð miː? aɪ wɒnt ə ˈhɒl.ə.deɪ frɒm ðɪs ˈhɒr.ə.bəl dʒɒb əv ˈwɒʃ.ɪŋ sɒks
+baɪ ə ˈbɒt.əl əv ˈɒn.wɒʃ, ˈmɪs.ɪz blɒɡz
+ˈɒn.wɒʃ ɪz səʊ sɒft ənd strɒŋ
+juː dəʊnt wɒnt lɒts əv hɒt ˈwɔː.tə wɪð ˈɒn.wɒʃ
+ɪts nɒt ə lɒŋ dʒɒb wɪð ˈɒn.wɒʃ
+juːz ˈɒn.wɒʃ ˈɒf.ən
+juː wəʊnt biː ˈsɒr.i wen juːv ɡɒt ˈɒn.wɒʃ
+ˈev.ri.bɒd.i wɒnts ˈɒn.wɒʃ! ˈɒn.wɒʃ ɪz səʊ ˈpɒp.jə.lə`,
+/* ɔː */`ðɪs ˈmɔː.nɪŋ ðə ˈrɔː.rəz ˈfʊt.bɔːl tiːm əˈraɪvd bæk frɒm jɔːk. pɔːl ʃɔːt ɪz aʊə spɔːts rɪˈpɔː.tə, ənd hiː wɒz æt ði ˈeə.pɔːt
+ɡʊd ˈmɔː.nɪŋ. ðɪs ɪz pɔːl ʃɔːt. ɔːl ðə ˈfʊt.bɔː.ləz ɑː ˈwɔː.kɪŋ təˈwɔːdz miː. hɪəz dʒɔːdʒ bɔːl, ðə ˈɡəʊlˌkiː.pə. ɡʊd ˈmɔː.nɪŋ, dʒɔːdʒ
+ɡʊd ˈmɔː.nɪŋ. ɑː juː ə rɪˈpɔː.tə
+jes. aɪm frɒm ˈtʃæn.əl fɔː. pliːz tel aʊər ˈɔː.di.əns əˈbaʊt ðə ˈfʊt.bɔːl mætʃ wɪð jɔːk
+wel, ɪt wɒz ˈɔː.fəl. wiː lɒst. ənd ðə skɔː wɒz fɔː, ˈfɔː.ti.fɔː. bʌt ɪt ˈwɒz.ənt maɪ fɔːlt
+huːz fɔːlt wɒz ɪt
+ðə ˈfɔː.wədz
+ðə ˈfɔː.wədz
+jes. ðə ˈfɔː.wədz
+ðeɪ wɜː ˈɔːl.weɪz ˈfɔː.lɪŋ daʊn ɔː ˈluː.zɪŋ ðə bɔːl`,
+/* ʊ */`ˈwʊm.ən! kʊd juː tel miː weə juːv pʊt maɪ bʊk
+ˈɪz.ənt ɪt ɒn ðə ˈbʊk.ʃelf
+nəʊ. ðə ˈbʊk.ʃelf ɪz fʊl əv jɔː ˈkʊk.ər.i bʊks
+ðen juː ʃʊd lʊk ɪn ðə ˈbed.ruːm, ˈʃʊd.ənt juː
+aɪv lʊkt. juː tʊk ðæt bʊk ənd pʊt ɪt ˈsʌm.weə, ˈdɪd.ənt juː
+ðə ˈlɪv.ɪŋ.ruːm
+nəʊ, aɪv lʊkt. aɪm ˈɡəʊ.ɪŋ tə pʊt ɔːl maɪ bʊks ɪn ə bɒks ənd lɒk ɪt
+lʊk ˈmɪs.tə kʊk! ɪts ɒn ðə flɔː nekst tə jɔː fʊt
+ɑː! ɡʊd`,
+/* uː */`ɡʊd ˌɑːf.təˈnuːn, ɡɜːlz
+ɡʊd ˌɑːf.təˈnuːn, mɪs luːk
+ðɪs ˌɑːf.təˈnuːn wɪə ˈɡəʊ.ɪŋ tə lɜːn haʊ tə kʊk suːp. ˈəʊ.pən jɔː bʊks æt ˈjuː.nɪt ˌtwen.tiˈtuː
+ɪkˈskjuːz miː, mɪs luːk
+jes, pruː
+ðeəz səm ˈtʃuː.ɪŋ ɡʌm ɒn jɔː ʃuː
+huː θruː ðeə ˈtʃuː.ɪŋ ɡʌm ɒn ðə flɔː? wɒz ɪt juː, pruː
+nəʊ, mɪs luːk. ɪt wɒz dʒuːn
+huː
+dʒuːn kʊk
+ɪt ˈwɒz.ənt miː, ˈstjuː.pɪd. ɪt wɒz suː
+ɪt wɒz juː
+ɪt ˈwɒz.ənt miː, juː ˈstjuː.pɪd fuːl! maɪ maʊθs fʊl əv ˈtʃuː.ɪŋ ɡʌm. lʊk, mɪs luːk
+stɒp ˈpʊl.ɪŋ maɪ heə, dʒuːn. ɪt wɒz juː
+juː
+juː
+ɪkˈskjuːz miː! juː ɑː ˈbiː.ɪŋ ˈver.i ruːd. juː tuː ˈnjuː.səns.ɪz kæn steɪ ɪn skuːl ðɪs ˌɑːf.təˈnuːn ɪnˈsted əv ˈɡəʊ.ɪŋ tə ðə ˈswɪm.ɪŋ puːl`,
+/* ɜː */`nɜːs! maɪ hed hɜːts
+nɜːs! aɪm ˈθɜː.sti
+kɜːs ðiːz ˈnɜː.sɪz! nɜːs ˈʃɜː.mən ˈɔːl.weɪz weəz sʌtʃ ˈdɜː.ti ʃɜːts
+ənd sʌtʃ ʃɔːt skɜːts. ʃiː ˈnev.ə əˈraɪvz ˈɜː.li æt wɜːk
+ʃiː ənd nɜːs ˈtɜː.nə wɜːnt æt wɜːk ɒn ˈθɜːz.deɪ, wɜː ðeɪ
+nəʊ, ðeɪ wɜːnt
+nɜːs ˈʃɜː.mən ɪz ðə wɜːst nɜːs ɪn ðə wɔːd, ˈɪz.ənt ʃiː
+nəʊ, ʃiː ˈɪz.ənt. ʃiːz ðə wɜːst nɜːs ɪn ðə wɜːld`,
+/* eɪ */`heɪ! ðɪs treɪnz leɪt! aɪv biːn ˈweɪ.tɪŋ hɪə fɔːr ˈeɪ.dʒɪz
+wɪtʃ treɪn, sɜː? ɑː juː ˈɡəʊ.ɪŋ tə ˈbeɪ.kə striːt
+ði eɪt eɪˈtiːn tə ˈbeɪ.kə striːt. maɪ ˈtaɪmˌteɪ.bəl sez səʊ
+aɪm əˈfreɪd juːv meɪd ə mɪˈsteɪk, sɜː. ðə ˈbeɪ.kə striːt treɪn liːvz æt eɪt əʊ eɪt
+æt eɪt əʊ eɪt? hm! səʊ ðə treɪn ˈɪz.ənt leɪt. aɪ æm
+juː siː, sɜː, ðeɪ tʃeɪndʒd ðə ˈtaɪmˌteɪ.bəl æt ði end əv ˈeɪ.prəl. ɪts ðə fɜːst əv meɪ təˈdeɪ
+tʃeɪndʒd ɪt? meɪ aɪ siː ðə njuː ˈtaɪmˌteɪ.bəl, pliːz
+hɪər ɪt ɪz, sɜː. ɪt sez: ˈbeɪ.kə striːt treɪn – eɪt əʊ eɪt`,
+/* aɪ */`həˈləʊ, maɪk! ˈvaɪ.ə.lət, jɔː ˈlʊk.ɪŋ naɪs
+həˈləʊ, ˈmaɪ.rə. wʊd juː laɪk səm ˈaɪs.kriːm, ˈvaɪ.ə.lət
+nəʊ, θæŋks, maɪk. aɪm ˈbɪz.i ˈtaɪ.pɪŋ. aɪ hæv ˈnaɪn.ti.naɪn ˈpeɪ.dʒɪz tə taɪp baɪ ˈfraɪ.deɪ
+wʊd juː laɪk tə kʌm ˈraɪ.dɪŋ wɪð miː təˈnaɪt, ˈvaɪ.ə.lət
+nɒt təˈnaɪt, maɪk. aɪm ˈɡəʊ.ɪŋ fɔːr ə draɪv wɪð ˈnaɪ.dʒəl
+ˈvaɪ.ə.lət, maɪks pʊt ˈsʌm.θɪŋ bɪˈhaɪnd jɔː ˈtaɪpˌraɪ.tə
+ɪz ɪt ˈsʌm.θɪŋ naɪs, ˈmaɪ.rə
+hm! əʊ, ɔːl raɪt. wɒt əˈbaʊt ˈfraɪ.deɪ, ðen
+nəʊ, ɪts ə ˈspaɪ.də`,
+/* ɔɪ */`ˈmæd.əm, wɒt ə ˈter.ə.bəl nɔɪz
+eɪ
+wɒt ə ˈter.ə.bəl nɔɪz! ðɪs ɪz ðə ˈnɔɪ.zi.ɪst ˌrəʊlz ˈrɔɪs aɪv ˈev.ə hɜːd
+ɪts aʊt əv ɔɪl. haʊ əˈnɔɪ.ɪŋ
+aʊt əv ɔɪl? ənd lʊk! ðə ˈwɔː.təz ˈbɔɪ.lɪŋ. ˈmæd.əm, ə ˌrəʊlz ˈrɔɪs ˈɪz.ənt ə tɔɪ
+əʊ, aɪ ˈhæv.ənt spɔɪlt ˈen.i.θɪŋ, hæv aɪ
+pəˈhæps juːv spɔɪlt ðə ˈməʊ.tə ɔːr ˈiː.vən dɪˈstrɔɪd ɪt
+wel, waɪl jɔː ˈtʃeɪn.dʒɪŋ ði ɔɪl, aɪl ɡəʊ ənd ˈvɪz.ɪt maɪ ˈbɔɪ.frend, rɔɪ`,
+/* aʊ */`aɪv faʊnd ə maʊs ɪn ðə haʊs
+əʊ! stɒp ˈʃaʊ.tɪŋ səʊ ˈlaʊd.li. sɪt daʊn ənd kaʊnt tə ten
+ɪts ə ˈlɪt.əl raʊnd braʊn maʊs. ɪts ˈrʌn.ɪŋ əˈraʊnd ɪn ðə laʊndʒ
+wel, ɡet ɪt aʊt
+haʊ? ɪts ˈʌn.də ðə kaʊtʃ naʊ
+tɜːn ðə kaʊtʃ ˌʌp.saɪdˈdaʊn! wiː dəʊnt wɒnt ə maʊs ɪn aʊə haʊs
+aʊəz ɪz ðə ˈkliː.nɪst haʊs ɪn ðə taʊn. weə dɪd ɪt ɡəʊ naʊ
+lʊk ɒn ðə ɡraʊnd, ðen! ənd stɒp ˈʃaʊ.tɪŋ`,
+/* əʊ */`dʒəʊ! dʒəʊ! həˈləʊ! lʊk aʊt əv ðə ˈwɪn.dəʊ
+əʊ, ɡəʊ əˈweɪ, dʒəʊn. maɪ aɪz ɑː kləʊzd, ənd aɪm ˈɡəʊ.ɪŋ bæk tə sliːp
+dəʊnt ɡəʊ tə sliːp, dʒəʊ. lʊk æt ðə snəʊ
+snəʊ? bʌt ɪts ˈəʊn.li ɒkˈtəʊ.bə. aɪ nəʊ ðeəz nəʊ snəʊ
+kʌm ˈəʊ.və tə ðə ˈwɪn.dəʊ, dʒəʊ
+jɔː ˈdʒəʊ.kɪŋ, dʒəʊn. ðeəz nəʊ snəʊ
+ˌəʊˈkeɪ. aɪl pʊt maɪ kəʊt ɒn ənd ɡəʊ aʊt ənd meɪk ə ˈsnəʊ.bɔːl
+əʊ nəʊ! dəʊnt θrəʊ ɪt æt maɪ nəʊz`,
+/* ɪə */`lets hæv ə bɪə hɪə, dɪə. ði ˈæt.mə.sfɪə ɪz ˈver.i klɪə
+wɒt ə ɡʊd aɪˈdɪə! wiː keɪm hɪə lɑːst jɪə. lʊk æt ðæt ˌmaʊn.tɪˈnɪə
+ɡʊd ˌɑːf.təˈnuːn. hɪə juː ɑː: tuː bɪəz, ˈmæd.əm ənd sɜː
+ʃ, dɪə! lʊk, hɪz bɪəd ɪz ɪn hɪz bɪə! hiː maɪt hɪər ʌs
+hɪz bɪəd həz ˈnɪə.li ˌdɪs.əˈpɪəd ˈɪn.tuː hɪz bɪə
+əʊ dɪə, ðæt ˌmaʊn.tɪˈnɪəz bɪəd ɪz ɪn hɪz bɪə! aɪl brɪŋ hɪm ə njuː ɡlɑːs
+tʃɪəz, dɪə
+tʃɪəz! hɪəz tə ðə ˈbɪə.dɪd ˌmaʊn.tɪˈnɪə
+ɪnˈdʒɔɪ jɔː bɪəz. ɪts ˈwɪn.di.ə ʌp hɪə ðæn lɑːst jɪə`,
+/* eə */`aɪv lɒst tuː smɔːl ˈheə.brʌ.ʃɪz, kleə. ðeər ə peə
+hæv juː lʊkt ˈkeə.fəl.i ˈev.ri.weə
+jes. aɪv lʊkt ˌʌpˈsteəz ənd ˌdaʊnˈsteəz. ðeə ˈnəʊ.weə hɪə
+ɑː ðeɪ skweə ˈheə.brʌ.ʃɪz, ˈmeə.ri
+jes. ðeə skweə. hæv juː siːn ðəm ˈen.i.weə
+wel, jɔː ˈweə.rɪŋ wʌn əv ðəm ɪn jɔː heə
+əʊ! ðen weəz ði ˈʌð.ə wʌn
+ɪts ˈəʊ.və ðeər ˈʌn.də ðə tʃeə`
+].map(s=>s.split("\n"));
+
 /* Если задана ручная раскладка ov (строка из a/b) — берём её.
    Иначе каждый персонаж всегда на одной стороне (a/b):
    перебираем все разбиения персонажей на две стороны и берём то,
@@ -302,25 +487,35 @@ let pFilt="all";
 let blurred=new Set();
 try{blurred=new Set(JSON.parse(localStorage.getItem("sr_blur")||"[]"))}catch(e){}
 function saveBlur(){try{localStorage.setItem("sr_blur",JSON.stringify([...blurred]))}catch(e){}}
+/* показ/скрытие транскрипции (запоминается) */
+let showPh=true;
+try{showPh=localStorage.getItem("sr_ph")!=="0"}catch(e){}
+function applyPh(){
+  document.body.classList.toggle("hide-ph",!showPh);
+  const b=$("#phTog");
+  if(b){b.setAttribute("aria-pressed",showPh);b.querySelector(".t").textContent=showPh?"Транскрипция: вкл":"Транскрипция: выкл"}
+}
 const dKey=d=>d[0].match(/\[(.*?)\]/)[1];
 const tKey=t=>t[1].slice(1,-1);
 
 /* скрытие по сторонам: ключ «номер|a» или «номер|b» */
 function dlgHtml(d,i){
   const L=parse(d[1],d[2]);
+  const tr=TRN[i]||[];
   const names={a:[],b:[]};
   L.forEach(l=>{if(!names[l[2]].includes(l[0]))names[l[2]].push(l[0])});
   return `<h2 class="dlg"><i>${i+1}</i>${d[0]}</h2>`+
     `<div class="roles"><span class="rl">Скрыть роль:</span>`+
     ["a","b"].filter(s=>names[s].length).map(s=>`<button type="button" class="${s}" data-role="${s}" data-d="${i}" aria-pressed="${blurred.has(i+"|"+s)}">${s.toUpperCase()} · ${names[s].join(", ")}</button>`).join("")+`</div>`+
-    L.map(l=>`<div class="row ${l[2]}${blurred.has(i+"|"+l[2])?" blur":""}" data-d="${i}"><span class="tag">${l[0]}</span><div class="bub">${l[1]}</div></div>`).join("");
+    L.map((l,j)=>`<div class="row ${l[2]}${blurred.has(i+"|"+l[2])?" blur":""}" data-d="${i}"><span class="tag">${l[0]}</span><div class="bub">${l[1]}${tr[j]?`<div class="ph"><span class="sl">/</span>${tr[j]}<span class="sl">/</span></div>`:""}</div></div>`).join("");
 }
 
 function renderP(){
+  const tog='<button type="button" class="phtog" id="phTog" aria-pressed="'+showPh+'"><span class="ipa-font">/ə/</span><span class="t"></span></button>';
   const chips='<div class="chips" id="pchips">'+["all",...KEYS].map(k=>
     `<button aria-pressed="${k==pFilt}" data-k="${k}">${k=="all"?"Все":"["+k+"]"}</button>`).join("")+'</div>';
   const legend='<p class="legend"><span><b style="background:var(--blue)"></b>читает один</span><span><b style="background:var(--red)"></b>читает другой</span></p>'+
-    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть.</p>';
+    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть. Британская транскрипция (Cambridge) под репликами — кнопкой выше её можно скрыть.</p>';
   let body="";
   KEYS.forEach(k=>{
     if(pFilt!="all"&&k!=pFilt)return;
@@ -330,10 +525,17 @@ function renderP(){
     if(tws.length)body+='<h3 class="sub">Скороговорки '+(pFilt=="all"?"["+k+"]":"")+'</h3>'+
       tws.map(([t,i])=>`<div class="tw"><small>${t[1]}</small><b>${i+1}</b>${hl(t[0],t[2])}</div>`).join("");
   });
-  $("#p").innerHTML=chips+legend+body;
+  $("#p").innerHTML=tog+chips+legend+body;
+  applyPh();
 }
 
 $("#p").onclick=e=>{
+  if(e.target.closest("#phTog")){
+    showPh=!showPh;
+    try{localStorage.setItem("sr_ph",showPh?"1":"0")}catch(x){}
+    applyPh();
+    return;
+  }
   const kb=e.target.closest("[data-k]");
   if(kb){pFilt=kb.dataset.k;renderP();window.scrollTo(0,0);return}
   const rb=e.target.closest("[data-role]");
