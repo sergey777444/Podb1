@@ -9,6 +9,29 @@
 <script src="irregular-data.js?v=2"></script>
 <script src="app.js?v=25"></script>
 <style>
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
+#deck,#deck .card{
+  touch-action:none!important;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* Базовая ширина на планшетах */
+body .container.narrow{
+  width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 8px);
+}
+
 .hero{margin-bottom:6px;padding:16px 18px}
 .hero .badge{margin-bottom:8px}
 h2.sec{margin:16px 0 4px}
@@ -64,6 +87,162 @@ h2.sec{margin:16px 0 4px}
 .t-fb{margin-top:12px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5}
 .t-score{text-align:center;font:italic 800 46px var(--serif)}
 .t-wr{margin-top:8px;padding:10px 12px;border:2px solid var(--red);border-radius:12px;background:var(--no-bg);font-size:14px;line-height:1.5}
+
+/* ===================================================================== */
+/* 1. iPad ПОРТРЕТ (вертикально)                                         */
+/* ===================================================================== */
+@media (min-width: 700px) and (orientation: portrait) {
+  body .container.narrow{width:min(720px, calc(100% - 48px))}
+  .deck{height:330px}
+  .ctl{gap:24px}
+  .ctl button{width:68px;height:68px;font-size:26px}
+  .ctl .sm{width:52px;height:52px}
+}
+
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px):                             */
+/*    Слева — управление и выбор групп;                                  */
+/*    Справа — карточка + пульт под большой палец правой руки            */
+/* ===================================================================== */
+@media (min-width: 900px) and (orientation: landscape) {
+  body .container.narrow{
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1360px;
+    padding-top:calc(var(--bar-h) + 8px);
+    display:grid;
+    grid-template-columns:340px minmax(0,1fr);
+    column-gap:24px;
+    align-items:start;
+  }
+
+  /* Левая колонка: компактная шапка, вкладки и группы глаголов */
+  .hero{
+    grid-column:1;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .hero::after{display:none}
+  .hero .badge{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.15}
+
+  nav.tabs{
+    grid-column:1;
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+  }
+  nav.tabs button{padding:9px 6px;font-size:13px}
+
+  #common{
+    grid-column:1;
+    padding:14px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:var(--r);
+    box-shadow:var(--sh);
+  }
+  #common h2.sec{margin:0 0 8px;font-size:17px}
+  #common .chips.scroll{
+    flex-wrap:wrap;
+    overflow:visible;
+    padding:2px 0 0;
+    margin:0;
+    gap:6px;
+  }
+  #common .chips.scroll button{
+    font-size:12.5px;
+    padding:6px 10px;
+  }
+
+  /* Правая колонка: рабочая зона (Карточки / Список / Тест) */
+  section.pane,
+  .status{
+    grid-column:2;
+    min-width:0;
+  }
+  section.pane{
+    grid-row:1 / span 5;
+  }
+  .status{
+    grid-row:6;
+  }
+
+  /* Когда во время теста #common скрыт, правая колонка занимает всю ширину (или остаётся по центру) */
+  body .container.narrow:has(#common[hidden]) section.pane{
+    grid-column:1 / -1;
+    max-width:760px;
+    width:100%;
+    justify-self:center;
+  }
+
+  /* Сетка вкладки «Карточки»: карточка + вертикальный пульт под правую руку */
+  #c.pane.on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 82px;
+    column-gap:16px;
+    align-items:center;
+  }
+  #dirChips,
+  #opts{
+    grid-column:1;
+    margin:0 0 8px;
+  }
+  #c .bar{
+    grid-column:1;
+    margin:4px 0;
+  }
+  #c .stat{
+    grid-column:1;
+    margin-bottom:8px;
+  }
+  #deck,
+  #done{
+    grid-column:1;
+    margin:6px 0 10px;
+  }
+  #deck{height:310px}
+  #c .hint-line{
+    grid-column:1 / -1;
+    margin-top:6px;
+  }
+
+  /* Вертикальный пульт под большой палец правой руки */
+  #c .ctl:not([hidden]){
+    grid-column:2;
+    grid-row:3 / span 3;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
+  }
+  #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
+  #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
+  #c .ctl .no{order:3;width:64px;height:64px;font-size:24px}
+
+  /* Список глаголов в 2 аккуратные колонки внутри правой области */
+  #list .group{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  #list .group .gh{
+    grid-column:1 / -1;
+    margin-bottom:2px;
+  }
+  #list .group .w{margin-bottom:0}
+}
 </style>
 </head>
 <body>
@@ -305,6 +484,20 @@ h2.sec{margin:16px 0 4px}
     }
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
+  }
+
+  /* Блокируем системный жест браузерного смахивания «Назад/Вперёд» в Safari внутри колоды */
+  var deckEl = $('#deck');
+  if (deckEl) {
+    deckEl.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) {
+        var x = e.touches[0].pageX;
+        if (x < 35 || x > window.innerWidth - 35) e.preventDefault();
+      }
+    }, { passive: false, capture: true });
+    deckEl.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 1) e.preventDefault();
+    }, { passive: false, capture: true });
   }
 
   /* ---------- управление ---------- */
