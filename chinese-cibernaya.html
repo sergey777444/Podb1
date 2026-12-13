@@ -10,6 +10,160 @@
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
 <script src="words-chinese-cibernaya.js?v=1"></script>
 <script src="app.js?v=24"></script>
+<style>
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
+#deck,#deck .card,#deck .fc{
+  touch-action:none!important;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* Базовая ширина на планшетах */
+body .container.narrow{
+  width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 8px);
+}
+
+/* ===================================================================== */
+/* 1. iPad ПОРТРЕТ (вертикально)                                         */
+/* ===================================================================== */
+@media (min-width: 700px) and (orientation: portrait) {
+  body .container.narrow{width:min(720px, calc(100% - 48px))}
+  .deck{height:360px}
+  .ctl{gap:24px}
+  .ctl button{width:68px;height:68px;font-size:26px}
+  .ctl .sm{width:52px;height:52px}
+}
+
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px):                             */
+/*    Слева — управление, темы и прогресс;                               */
+/*    Справа — карточка + пульт под большой палец правой руки            */
+/* ===================================================================== */
+@media (min-width: 900px) and (orientation: landscape) {
+  body .container.narrow{
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1360px;
+    padding-top:calc(var(--bar-h) + 8px);
+    display:grid;
+    grid-template-columns:340px minmax(0,1fr);
+    column-gap:24px;
+    align-items:start;
+  }
+
+  /* Левая колонка: компактная шапка, вкладки и панель прогресса/тем */
+  .hero{
+    grid-column:1;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .hero::after{display:none}
+  .hero .badge{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.15}
+  .hero p{margin-top:6px;font-size:13px}
+  .hero .legend{margin-top:8px;font-size:12px}
+
+  nav.tabs{
+    grid-column:1;
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+  }
+  nav.tabs button{padding:9px 8px;font-size:13px}
+
+  .box.panel{
+    grid-column:1;
+    padding:14px;
+    margin-bottom:0;
+  }
+  .box.panel .chips.scroll{
+    flex-wrap:wrap;
+    overflow:visible;
+    padding:4px 0 0;
+    gap:6px;
+  }
+  .box.panel .chips.scroll button,
+  .box.panel .chips.scroll .chip{
+    font-size:12.5px;
+    padding:6px 10px;
+  }
+
+  /* Правая колонка: рабочая зона (Карточки / Список / Тест / Конспект) */
+  section.pane,
+  .note{
+    grid-column:2;
+    grid-row:1 / span 6;
+    min-width:0;
+  }
+
+  /* Сетка вкладки «Карточки» */
+  #c.pane.on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 82px;
+    column-gap:16px;
+    align-items:center;
+  }
+  #dirChips{
+    grid-column:1;
+    margin:0 0 8px;
+  }
+  #deck{
+    grid-column:1;
+    height:310px;
+    margin:6px 0 12px;
+  }
+  #stroke{
+    grid-column:1;
+    justify-content:center;
+  }
+  #pyForm{
+    grid-column:1;
+    margin-top:6px;
+  }
+  #pyRes{
+    grid-column:1;
+  }
+  #c .hint{
+    grid-column:1 / -1;
+    text-align:center;
+    margin-top:8px;
+  }
+
+  /* Вертикальный пульт для большого пальца правой руки */
+  #c .ctl{
+    grid-column:2;
+    grid-row:2 / span 3;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
+  }
+  #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
+  #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
+  #c .ctl .no{order:3;width:64px;height:64px;font-size:24px}
+}
+</style>
 </head>
 <body>
 <div class="container narrow">
@@ -69,5 +223,21 @@
 
 <script>window.ZH_WORDS=window.ZH_CIB;window.ZH_CFG={id:'cibernaya',key:'chinese_learned_words'};</script>
 <script src="zh-app.js?v=1"></script>
+<script>
+/* Блокируем жест браузерного смахивания «Назад/Вперёд» при свайпах внутри колоды карточек */
+(function(){
+  const deck = document.getElementById('deck');
+  if (!deck) return;
+  deck.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      const x = e.touches[0].pageX;
+      if (x < 35 || x > window.innerWidth - 35) e.preventDefault();
+    }
+  }, { passive: false, capture: true });
+  deck.addEventListener('touchmove', e => {
+    if (e.touches.length === 1) e.preventDefault();
+  }, { passive: false, capture: true });
+})();
+</script>
 </body>
 </html>
