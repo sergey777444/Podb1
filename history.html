@@ -13,23 +13,21 @@
   --safe-r:env(safe-area-inset-right,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
 }
-body{
-  -webkit-text-size-adjust:100%;
-  padding-bottom:calc(16px + var(--safe-b));
-}
+
+/* Базовая настройка контейнера (перебиваем узкие 640px из theme.css) */
 .container.narrow{
-  max-width:860px;
-  padding-left:calc(14px + var(--safe-l));
-  padding-right:calc(14px + var(--safe-r));
-  transition:max-width .2s ease;
+  width:min(820px, calc(100% - 32px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 12px);
 }
 
-/* Верхнее меню семинаров */
-.sem-nav{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+/* Верхнее меню выбора семинара */
+.sem-nav{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 .sem-nav a{
   flex:1;min-width:130px;text-align:center;
-  padding:11px 14px;border:2px solid var(--line);border-radius:999px;
-  color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;
+  padding:10px 14px;border:2px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;
+  box-shadow:2px 2px 0 var(--shc);
   touch-action:manipulation;
 }
 .sem-nav a.on{background:var(--yel);color:#1b1f3b}
@@ -40,10 +38,7 @@ body{
   margin:0 -4px 12px;padding:8px 4px;background:var(--bg);
 }
 .q-nav .chips{margin:0}
-.q-nav .chip{
-  padding:9px 14px;font-size:14px;
-  touch-action:manipulation;
-}
+.q-nav .chip{padding:9px 14px;font-size:14px;touch-action:manipulation}
 
 .sem{display:none}
 .sem.on{display:block}
@@ -91,21 +86,14 @@ body{
 .tl b{flex:none;min-width:86px;color:var(--blue)}
 .tl span{flex:1;min-width:0}
 
-.warn{
-  margin:10px 0;padding:11px 13px;
-  border:2px dashed var(--red);border-radius:12px;
-  background:var(--no-bg);font-size:14px;line-height:1.6;
-}
 table{font-size:14px}
 th,td{vertical-align:top}
 
 /* ===================================================================== */
-/* ============== АДАПТАЦИЯ ПОД iPad (ПОРТРЕТ / АЛЬБОМ) ================ */
+/* 1. iPad ПОРТРЕТ (вертикально): комфортное чтение с парты              */
 /* ===================================================================== */
-
-/* 1. iPad ПОРТРЕТ (вертикально, ~744px–900px): крупный комфортный текст одной колонкой */
 @media (min-width: 700px) and (orientation: portrait) {
-  .container.narrow{max-width:760px}
+  .container.narrow{width:min(760px, calc(100% - 48px))}
   .box{padding:18px 20px}
   .box p,.box li{font-size:16.5px;line-height:1.7}
   .box h3{font-size:20px}
@@ -114,29 +102,43 @@ th,td{vertical-align:top}
   .sem-nav a{padding:12px 16px;font-size:15px}
 }
 
-/* 2. iPad АЛЬБОМ (горизонтально, от 900px в landscape):
-      двухколоночный режим «пульт докладчика» — слева оглавление вопросов + быстрая шпаргалка,
-      справа широкая зона чтения с сеткой карточек в 2 колонки */
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px): широкий режим на весь экран */
+/* ===================================================================== */
 @media (min-width: 900px) and (orientation: landscape) {
-  .container.narrow{max-width:1360px}
+  .container.narrow{
+    /* Растягиваем на всю ширину экрана (учитывая красное поле слева 28px и безопасные зоны) */
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1440px;
+    padding-top:calc(var(--bar-h) + 10px);
+  }
 
+  /* Оставляем справа место под плашку профиля (#authBar), чтобы кнопки не наезжали друг на друга */
+  .sem-nav{
+    padding-right:285px;
+    margin-bottom:12px;
+  }
+  .sem-nav a{padding:8px 12px;font-size:13.5px}
+
+  /* Компактная шапка темы во всю ширину */
+  .sem .hero{
+    grid-column:1 / -1;
+    margin-bottom:16px;
+    padding:14px 20px;
+  }
+  .sem .hero .badge{margin-bottom:6px}
+  .sem .hero h1{font-size:26px;margin:0}
+  .sem .hero p{margin-top:6px;font-size:14px}
+
+  /* Двухколоночный макет: слева оглавление (260px), справа контент на всю оставшуюся ширину */
   .sem.on{
     display:grid;
-    grid-template-columns:270px minmax(0,1fr);
+    grid-template-columns:260px minmax(0,1fr);
     column-gap:20px;
     align-items:start;
   }
 
-  /* Шапка на всю ширину сверху */
-  .sem .hero{
-    grid-column:1 / -1;
-    margin-bottom:14px;
-    padding:16px 22px;
-  }
-  .sem .hero h1{font-size:28px;margin:4px 0}
-  .sem .hero p{margin:0;font-size:15px}
-
-  /* Левая колонка — липкое боковое меню вопросов под большой палец */
+  /* Левая панель вопросов — липкая, с учётом верхнего и нижнего баров */
   .sem .q-nav{
     grid-column:1;
     position:sticky;
@@ -144,17 +146,18 @@ th,td{vertical-align:top}
     margin:0;
     padding:12px;
     border:2px solid var(--line);
-    border-radius:16px;
-    background:var(--card,var(--bg));
-    max-height:calc(100dvh - var(--bar-h) - 24px);
+    border-radius:var(--r);
+    background:var(--card);
+    box-shadow:var(--sh);
+    max-height:calc(100dvh - var(--bar-h) - var(--nav-h) - 28px);
     overflow-y:auto;
   }
   .sem .q-nav::before{
     content:"Вопросы семинара";
     display:block;
-    font-size:12px;
+    font-size:11px;
     font-weight:800;
-    letter-spacing:.04em;
+    letter-spacing:.06em;
     text-transform:uppercase;
     color:var(--soft);
     margin:0 4px 10px;
@@ -169,44 +172,41 @@ th,td{vertical-align:top}
   .sem .q-nav .chip{
     width:100%;
     text-align:left;
-    justify-content:flex-start;
-    padding:11px 13px;
+    padding:10px 12px;
     border-radius:12px;
-    font-size:14.5px;
+    font-size:14px;
     line-height:1.35;
   }
 
-  /* Правая колонка — активный вопрос в 2-колоночной сетке карточек */
+  /* Правая колонка: карточки в 2 столбца на всю ширину экрана */
   .sem .qs.on{
     grid-column:2;
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:14px;
-    align-items:start;
+    align-items:stretch;
   }
-  /* Заголовок, «Суть вопроса» и «Готовый ответ за 20 сек» тянутся на обе колонки */
   .sem .qs.on > h2.sec,
   .sem .qs.on > .box.main,
   .sem .qs.on > .say{
     grid-column:1 / -1;
   }
-  .sem .qs.on > h2.sec{margin:2px 0 4px}
-  .sem .qs.on .box{margin-bottom:0;height:100%}
+  .sem .qs.on > h2.sec{margin:0 0 2px}
+  .sem .qs.on .box{margin-bottom:0}
   .sem .qs.on .say{margin:2px 0 0;font-size:15.5px}
 
-  /* В режиме «Всё сразу» внутри горизонтального iPad делаем чёткое разделение между вопросами */
+  /* Разделитель в режиме «Всё сразу» */
   .sem .qs.on + .qs.on{
-    margin-top:22px;
-    padding-top:18px;
+    margin-top:24px;
+    padding-top:20px;
     border-top:2px dashed var(--line);
   }
 }
 
-/* 3. iPad Split View (когда экран поделён пополам с заметками/учебником, ширина 480–899px в landscape) */
+/* 3. Split View на iPad (когда рядом открыты заметки/учебник) */
 @media (max-width: 899px) and (orientation: landscape) {
-  .container.narrow{max-width:100%}
-  .hero{padding:12px 16px}
-  .hero h1{font-size:22px}
+  .container.narrow{width:calc(100% - 36px)}
+  .sem-nav{padding-right:0}
 }
 </style>
 </head>
