@@ -10,6 +10,29 @@
 <script src="words-vb.js?v=2"></script>
 <script src="app.js?v=24"></script>
 <style>
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
+#deck,#deck .card{
+  touch-action:none!important;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* Базовая ширина на планшетах */
+body .container.narrow{
+  width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 8px);
+}
+
 .panel{margin-bottom:16px}
 .chips.cat .chip{padding:8px 14px}
 .chips.sub{margin-top:12px;padding:6px 0 0 12px;border-left:4px solid var(--red)}
@@ -29,6 +52,148 @@
 .en{font-size:16px;font-weight:800;word-break:break-word}
 .ru2{margin-top:1px;color:var(--blue);font-size:13px;font-weight:700}
 .d2{margin-top:3px;color:var(--soft);font-size:12.5px}
+
+/* ===================================================================== */
+/* 1. iPad ПОРТРЕТ (вертикально)                                         */
+/* ===================================================================== */
+@media (min-width: 700px) and (orientation: portrait) {
+  body .container.narrow{width:min(720px, calc(100% - 48px))}
+  .deck{height:360px}
+  .ctl{gap:24px}
+  .ctl button{width:68px;height:68px;font-size:26px}
+  .ctl .sm{width:52px;height:52px}
+}
+
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px):                             */
+/*    Слева — управление и выбор категорий/юнитов;                       */
+/*    Справа — карточка + пульт под большой палец правой руки            */
+/* ===================================================================== */
+@media (min-width: 900px) and (orientation: landscape) {
+  body .container.narrow{
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1360px;
+    padding-top:calc(var(--bar-h) + 8px);
+    display:grid;
+    grid-template-columns:340px minmax(0,1fr);
+    column-gap:24px;
+    align-items:start;
+  }
+
+  /* Левая колонка: компактная шапка, вкладки и панель категорий */
+  .hero{
+    grid-column:1;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .hero::after{display:none}
+  .hero .badge{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.15}
+  .hero p{margin-top:6px;font-size:13px}
+
+  nav.tabs{
+    grid-column:1;
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+  }
+  nav.tabs button{padding:9px 8px;font-size:13px}
+
+  .box.panel{
+    grid-column:1;
+    padding:14px;
+    margin-bottom:0;
+    max-height:calc(100dvh - var(--bar-h) - var(--nav-h) - 210px);
+    overflow-y:auto;
+  }
+  .box.panel .chips.cat{
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .box.panel .chips.cat .chip{
+    font-size:12.5px;
+    padding:6px 10px;
+  }
+  .box.panel .chips.sub{
+    margin-top:10px;
+    padding-left:10px;
+    gap:5px;
+  }
+  .box.panel .chips.sub .chip{
+    font-size:11.5px;
+    padding:5px 9px;
+  }
+
+  /* Правая колонка: рабочая зона (Карточки / Список) */
+  section.pane,
+  .note{
+    grid-column:2;
+    min-width:0;
+  }
+  section.pane{
+    grid-row:1 / span 5;
+  }
+  .note{
+    grid-row:6;
+  }
+
+  /* Сетка вкладки «Карточки»: карточка + вертикальный пульт под правую руку */
+  #c.pane.on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 82px;
+    column-gap:16px;
+    align-items:center;
+  }
+  #dirChips{
+    grid-column:1;
+    margin:0 0 8px;
+  }
+  #deck{
+    grid-column:1;
+    height:340px;
+    margin:6px 0 10px;
+  }
+  #c .hint{
+    grid-column:1 / -1;
+    margin-top:6px;
+  }
+
+  /* Вертикальный пульт под большой палец правой руки */
+  #c .ctl{
+    grid-column:2;
+    grid-row:2;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
+  }
+  #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
+  #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
+  #c .ctl .no{order:3;width:64px;height:64px;font-size:24px}
+
+  /* Список слов в 2 аккуратные колонки внутри правой области */
+  #list .group{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  #list .group .gh{
+    grid-column:1 / -1;
+    margin-bottom:2px;
+  }
+  #list .group .w{margin-bottom:0}
+}
 </style>
 </head>
 <body>
@@ -162,16 +327,18 @@
   }
   function renderDeck() {
     header();
-    const d = $('#deck'); d.innerHTML = '';
+    const d = $('#deck'), ctl = $('.ctl'); d.innerHTML = '';
     const total = ALL.filter(inGroup).length;
     if (!queue.length) {
       d.style.height = 'auto';
+      if (ctl) ctl.style.display = 'none';
       d.innerHTML = `<div class="done"><h3>${total ? 'Все слова выучены 🎉' : 'Здесь пока нет слов'}</h3><div class="tip">${total ? total + ' карточек пройдено' : ''}</div>${total ? '<button id="again">Начать заново</button>' : ''}</div>`;
       const b = $('#again');
       if (b) b.onclick = () => { ALL.filter(inGroup).forEach(x => learned.delete(x.k)); persist(); start(); renderList(); };
       return;
     }
     d.style.height = '340px';
+    if (ctl) ctl.style.display = '';
     [2, 1, 0].forEach(n => { if (queue[n]) d.appendChild(mk(queue[n], n === 0 ? 'top' : n === 1 ? 'under' : 'under2')); });
     bind(d.querySelector('.top'));
   }
@@ -189,6 +356,21 @@
       dx = 0; };
     c.onpointercancel = () => { drag = false; c.style.transform = ''; };
   }
+
+  /* Блокируем системный жест браузерного смахивания «Назад/Вперёд» в Safari внутри колоды */
+  const deckEl = $('#deck');
+  if (deckEl) {
+    deckEl.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        const x = e.touches[0].pageX;
+        if (x < 35 || x > window.innerWidth - 35) e.preventDefault();
+      }
+    }, { passive: false, capture: true });
+    deckEl.addEventListener('touchmove', e => {
+      if (e.touches.length === 1) e.preventDefault();
+    }, { passive: false, capture: true });
+  }
+
   function go(ok, c) {
     c = c || $('.card.top'); if (!c || !queue.length) return;
     c.style.transition = 'transform .3s,opacity .3s';
