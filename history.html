@@ -8,40 +8,206 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
 <script src="app.js?v=24"></script>
 <style>
-.q-nav{position:sticky;top:var(--bar-h);z-index:5;margin:0 -4px 12px;padding:8px 4px;background:var(--bg)}
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+body{
+  -webkit-text-size-adjust:100%;
+  padding-bottom:calc(16px + var(--safe-b));
+}
+.container.narrow{
+  max-width:860px;
+  padding-left:calc(14px + var(--safe-l));
+  padding-right:calc(14px + var(--safe-r));
+  transition:max-width .2s ease;
+}
+
+/* Верхнее меню семинаров */
+.sem-nav{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.sem-nav a{
+  flex:1;min-width:130px;text-align:center;
+  padding:11px 14px;border:2px solid var(--line);border-radius:999px;
+  color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;
+  touch-action:manipulation;
+}
+.sem-nav a.on{background:var(--yel);color:#1b1f3b}
+
+/* Навигация по вопросам */
+.q-nav{
+  position:sticky;top:var(--bar-h);z-index:5;
+  margin:0 -4px 12px;padding:8px 4px;background:var(--bg);
+}
 .q-nav .chips{margin:0}
-.q-nav .chip{padding:8px 14px}
+.q-nav .chip{
+  padding:9px 14px;font-size:14px;
+  touch-action:manipulation;
+}
+
+.sem{display:none}
+.sem.on{display:block}
 .qs{display:none}
 .qs.on{display:block}
 .qs h2.sec:first-child{margin-top:8px}
-.box{margin-bottom:14px}
+
+/* Карточки и типографика */
+.box{margin-bottom:14px;break-inside:avoid}
 .box h3{margin-bottom:8px;font:italic 800 18px var(--serif)}
 .box p{margin:0 0 10px;line-height:1.65}
 .box p:last-child,.box ul:last-child{margin-bottom:0}
 .box ul{margin:6px 0 10px;padding-left:20px;line-height:1.65}
 .box li{margin-bottom:6px}
 .k{background:var(--yel);color:#1b1f3b;padding:0 5px;border-radius:5px;font-weight:700}
+
 .main{border-style:solid;background:var(--ok-bg);border-color:var(--green)}
 .main h3{color:var(--green)}
-.ex{margin:10px 0;padding:11px 13px;border:2px dashed var(--line);border-radius:12px;color:var(--soft);font-size:14px;line-height:1.6}
+
+.ex{
+  margin:10px 0;padding:11px 13px;
+  border:2px dashed var(--line);border-radius:12px;
+  color:var(--soft);font-size:14px;line-height:1.6;
+}
 .ex strong{color:var(--ink)}
-.say{margin:10px 0 14px;padding:12px 14px;border:2px solid var(--blue);border-radius:12px;background:var(--blue-s);color:var(--ink);font-size:14px;line-height:1.6}
+
+.say{
+  margin:10px 0 14px;padding:13px 15px;
+  border:2px solid var(--blue);border-radius:12px;
+  background:var(--blue-s);color:var(--ink);
+  font-size:15px;line-height:1.65;
+}
 .say strong{display:block;margin-bottom:4px}
+
 .step{display:flex;gap:10px;align-items:flex-start}
-.step .n{flex:none;width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--line);border-radius:50%;background:var(--yel);color:#1b1f3b;font-weight:800;font-size:14px}
+.step .n{
+  flex:none;width:28px;height:28px;display:grid;place-items:center;
+  border:2px solid var(--line);border-radius:50%;
+  background:var(--yel);color:#1b1f3b;font-weight:800;font-size:14px;
+}
 .step>div{flex:1;min-width:0}
+
 .tl{margin:6px 0 10px;padding:0;list-style:none}
 .tl li{display:flex;gap:10px;margin-bottom:8px;line-height:1.55}
-.tl b{flex:none;min-width:84px;color:var(--blue)}
+.tl b{flex:none;min-width:86px;color:var(--blue)}
 .tl span{flex:1;min-width:0}
-.warn{margin:10px 0;padding:11px 13px;border:2px dashed var(--red);border-radius:12px;background:var(--no-bg);font-size:14px;line-height:1.6}
+
+.warn{
+  margin:10px 0;padding:11px 13px;
+  border:2px dashed var(--red);border-radius:12px;
+  background:var(--no-bg);font-size:14px;line-height:1.6;
+}
 table{font-size:14px}
 th,td{vertical-align:top}
-.sem{display:none}
-.sem.on{display:block}
-.sem-nav{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
-.sem-nav a{flex:1;min-width:130px;text-align:center;padding:10px 12px;border:2px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
-.sem-nav a.on{background:var(--yel);color:#1b1f3b}
+
+/* ===================================================================== */
+/* ============== АДАПТАЦИЯ ПОД iPad (ПОРТРЕТ / АЛЬБОМ) ================ */
+/* ===================================================================== */
+
+/* 1. iPad ПОРТРЕТ (вертикально, ~744px–900px): крупный комфортный текст одной колонкой */
+@media (min-width: 700px) and (orientation: portrait) {
+  .container.narrow{max-width:760px}
+  .box{padding:18px 20px}
+  .box p,.box li{font-size:16.5px;line-height:1.7}
+  .box h3{font-size:20px}
+  .say{font-size:16px;padding:15px 18px}
+  .q-nav .chip{padding:10px 16px;font-size:15px}
+  .sem-nav a{padding:12px 16px;font-size:15px}
+}
+
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px в landscape):
+      двухколоночный режим «пульт докладчика» — слева оглавление вопросов + быстрая шпаргалка,
+      справа широкая зона чтения с сеткой карточек в 2 колонки */
+@media (min-width: 900px) and (orientation: landscape) {
+  .container.narrow{max-width:1360px}
+
+  .sem.on{
+    display:grid;
+    grid-template-columns:270px minmax(0,1fr);
+    column-gap:20px;
+    align-items:start;
+  }
+
+  /* Шапка на всю ширину сверху */
+  .sem .hero{
+    grid-column:1 / -1;
+    margin-bottom:14px;
+    padding:16px 22px;
+  }
+  .sem .hero h1{font-size:28px;margin:4px 0}
+  .sem .hero p{margin:0;font-size:15px}
+
+  /* Левая колонка — липкое боковое меню вопросов под большой палец */
+  .sem .q-nav{
+    grid-column:1;
+    position:sticky;
+    top:calc(var(--bar-h) + 10px);
+    margin:0;
+    padding:12px;
+    border:2px solid var(--line);
+    border-radius:16px;
+    background:var(--card,var(--bg));
+    max-height:calc(100dvh - var(--bar-h) - 24px);
+    overflow-y:auto;
+  }
+  .sem .q-nav::before{
+    content:"Вопросы семинара";
+    display:block;
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--soft);
+    margin:0 4px 10px;
+  }
+  .sem .q-nav .chips{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    overflow:visible;
+    white-space:normal;
+  }
+  .sem .q-nav .chip{
+    width:100%;
+    text-align:left;
+    justify-content:flex-start;
+    padding:11px 13px;
+    border-radius:12px;
+    font-size:14.5px;
+    line-height:1.35;
+  }
+
+  /* Правая колонка — активный вопрос в 2-колоночной сетке карточек */
+  .sem .qs.on{
+    grid-column:2;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+    align-items:start;
+  }
+  /* Заголовок, «Суть вопроса» и «Готовый ответ за 20 сек» тянутся на обе колонки */
+  .sem .qs.on > h2.sec,
+  .sem .qs.on > .box.main,
+  .sem .qs.on > .say{
+    grid-column:1 / -1;
+  }
+  .sem .qs.on > h2.sec{margin:2px 0 4px}
+  .sem .qs.on .box{margin-bottom:0;height:100%}
+  .sem .qs.on .say{margin:2px 0 0;font-size:15.5px}
+
+  /* В режиме «Всё сразу» внутри горизонтального iPad делаем чёткое разделение между вопросами */
+  .sem .qs.on + .qs.on{
+    margin-top:22px;
+    padding-top:18px;
+    border-top:2px dashed var(--line);
+  }
+}
+
+/* 3. iPad Split View (когда экран поделён пополам с заметками/учебником, ширина 480–899px в landscape) */
+@media (max-width: 899px) and (orientation: landscape) {
+  .container.narrow{max-width:100%}
+  .hero{padding:12px 16px}
+  .hero h1{font-size:22px}
+}
 </style>
 </head>
 <body>
