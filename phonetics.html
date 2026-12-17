@@ -46,6 +46,7 @@ h2.dlg i{flex:none;width:28px;height:28px;display:grid;place-items:center;border
 .ph .sl{opacity:.55;font-weight:400}
 .a .ph{border-left-color:var(--blue)}
 .b .ph{border-left-color:var(--red)}
+.tw .ph{margin-top:10px;border-left-color:var(--yel)}
 body.hide-ph .ph{display:none}
 .phtog{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);font:800 12px var(--sans);letter-spacing:.03em;cursor:pointer}
 .phtog .ipa-font{font-weight:600;font-size:14px}
@@ -527,7 +528,7 @@ function renderP(){
   const chips='<div class="chips" id="pchips">'+["all",...KEYS].map(k=>
     `<button aria-pressed="${k==pFilt}" data-k="${k}">${k=="all"?"Все":"["+k+"]"}</button>`).join("")+'</div>';
   const legend='<p class="legend"><span><b style="background:var(--blue)"></b>читает один</span><span><b style="background:var(--red)"></b>читает другой</span></p>'+
-    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть. Британская транскрипция (Cambridge) под репликами — кнопкой выше её можно скрыть.</p>';
+    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть. Британская транскрипция (Cambridge) под репликами и скороговорками — кнопкой выше её можно скрыть.</p>';
   let body="";
   KEYS.forEach(k=>{
     if(pFilt!="all"&&k!=pFilt)return;
@@ -535,7 +536,7 @@ function renderP(){
     DL.forEach((d,i)=>{if(dKey(d)==k)body+=dlgHtml(d,i)});
     const tws=TW.map((t,i)=>[t,i]).filter(x=>tKey(x[0])==k);
     if(tws.length)body+='<h3 class="sub">Скороговорки '+(pFilt=="all"?"["+k+"]":"")+'</h3>'+
-      tws.map(([t,i])=>`<div class="tw"><small>${t[1]}</small><b>${i+1}</b>${hl(t[0],t[2])}</div>`).join("");
+      tws.map(([t,i])=>`<div class="tw"><small>${t[1]}</small><b>${i+1}</b>${hl(t[0],t[2])}${TWTR[i]?`<div class="ph"><span class="sl">/</span>${TWTR[i]}<span class="sl">/</span></div>`:""}</div>`).join("");
   });
   $("#p").innerHTML=tog+chips+legend+body;
   applyPh();
@@ -589,6 +590,33 @@ const TW=[
 ["Ere her ear hears her err, her ears err here.<br>Near an ear, an eerie ear, a nearly eerie ear.","[ɪə]","Ere|ear|hears|ears|here|Near|eerie|nearly"],
 ["Mary always takes care of her hair.","[eə]","Mary|care|hair"],
 ["Dour Mr. Ruhr was enduring the cure after his fiasco in amour.","[ʊə]","Dour|Ruhr|enduring|cure|amour"]];
+
+/* ---------- британская транскрипция скороговорок (стиль Cambridge Dictionary) ----------
+   Порядок как в TW: по одной строке на скороговорку. */
+const TWTR=[
+/* 1  iː */`ðiːz θriː ʃiːp həv ˈiː.tən θriː ɡriːn liːvz iːtʃ`,
+/* 2  ɪ  */`ɪz ˈlɪt.əl ˈlɪp.stɪk pəˈmɪs.ə.bəl fə ˈwɪm.ɪn ɪn ɪˈdʒɪp.ʃən ˈvɪl.ɪ.dʒɪz`,
+/* 3  e  */`ted ment tə spend ðə naɪt ɪn ə tent bət fred felt ʌnˈwel`,
+/* 4  e  */`ten men went tə məʊ, went tə məʊ ə ˈmed.əʊ.<br>ten men, naɪn men, eɪt men, ˈsev.ən men, sɪks men, faɪv men, fɔː men, θriː men, tuː men, wʌn mæn ənd hɪz dɒɡ went tə məʊ ə ˈmed.əʊ`,
+/* 5  æ  */`fæt pæt hæd ə fæt kæt. fæt pæts kæt sæt ɒn pæts hæt`,
+/* 6  ʌ  */`ə skʌŋk sæt ɒn ə stʌmp. ðə skʌŋk θʌŋk ðə stʌmp stʌŋk, bʌt ðə stʌmp θʌŋk ðə skʌŋk stʌŋk`,
+/* 7  ɑː */`ðə lɑːst pɑːt əv ði ˈɑː.tɪ.kəl ɪz ˈrɑː.ðə hɑːd tə ɡrɑːsp`,
+/* 8  ɒ  */`ned nɒt wɒz ʃɒt ənd sæm ʃɒt wɒz nɒt, səʊ ɪts ˈbet.ə tə biː ʃɒt ðən nɒt. sʌm seɪ nɒt wɒz nɒt ʃɒt, bʌt ʃɒt sweəz hiː ʃɒt nɒt`,
+/* 9  ɒ  */`aɪ wɒnt ə kʌp əv ˈkɒf.i hɒt frɒm ə ˈprɒp.ə ˈkɒp.ə ˈkɒf.i.pɒt`,
+/* 10 ɔː */`jɔː ˈdɔː.tər ɪz fɒnd əv ˈwɔː.kɪŋ ɒn wɔːm ˈɔː.təm ˈmɔː.nɪŋz`,
+/* 11 ʊ  */`ðə kʊk tʊk ə ɡʊd lʊk æt ðə ˈkʊk.ər.i bʊk ənd ʃʊk səm ˈʃʊɡ.ə tu ə ˈɡʊz.bər.i ˈpʊd.ɪŋ`,
+/* 12 uː */`ˈluː.si θruː hɜː njuː bluː bəˈluːn tə suː`,
+/* 13 ɜː */`wɪl ɜːl biː ˈθɜː.ti ɒn hɪz ˈbɜːθ.deɪ nekst ˈθɜːz.deɪ`,
+/* 14 ə  */`wʌn əv ðə pəˈliːs.mən təʊld əs ðət ðə wəz ə fəˈtɒɡ.rə.fər ət ðə ˈkɔː.nə`,
+/* 15 eɪ */`ɡeɪbz ˌɪn.fəˈmeɪ.ʃən keɪm frɒm ðə ˈsteɪ.bəlz ɪtˈself.<br>eɪp keɪks, ɡreɪp keɪks`,
+/* 16 aɪ */`ðeəz nəʊ niːd tə laɪt ðə laɪt ɒn ə laɪt naɪt laɪk təˈnaɪt.<br>ðə kaɪt went ˈhaɪ.ər ənd ˈhaɪ.ər ʌp ɪn ðə braɪt bluː skaɪ`,
+/* 17 ɔɪ */`ən ˈɔɪ.stə met ən ˈɔɪ.stə, ənd ðeɪ wɜː ˈɔɪ.stəz tuː. tuː ˈɔɪ.stəz met tuː ˈɔɪ.stəz, ənd ðeɪ wɜː ˈɔɪ.stəz tuː. fɔːr ˈɔɪ.stəz met ə paɪnt əv mɪlk ənd ðeɪ wɜːr ˈɔɪ.stə stjuː`,
+/* 18 aʊ */`bɜːn nɒt jɔː haʊs tə ɡet rɪd əv ðə maʊs.<br>naʊ, haʊ wʊd braʊn sɔːt ðæt ˈprɒb.ləm aʊt`,
+/* 19 əʊ */`əʊ, nəʊ! dəʊnt ɡəʊ həʊm əˈləʊn. ˈnəʊ.bə.di nəʊz haʊ lɒŋ ðə rəʊd ɪz`,
+/* 20 ɪə */`eə hɜːr ɪə hɪəz hɜːr ɜː, hɜːr ɪəz ɜː hɪə.<br>nɪər ən ɪə, ən ˈɪə.ri ɪə, ə ˈnɪə.li ˈɪə.ri ɪə`,
+/* 21 eə */`ˈmeə.ri ˈɔːl.weɪz teɪks keər əv hɜː heə`,
+/* 22 ʊə */`dʊə ˈmɪs.tə rʊə wɒz ɪnˈdjʊə.rɪŋ ðə kjʊər ˈɑːf.tə hɪz fiˈæs.kəʊ ɪn æˈmʊə`
+];
 
 /* подсветка слов без lookbehind (он не работает в старых Safari/iOS) */
 function hl(text,words){
