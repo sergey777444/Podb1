@@ -664,6 +664,8 @@
   const css2 = document.createElement('style');
   css2.textContent = `
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+  html.nav-quarter body{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
+  html.nav-half body{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
   #prgBack{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);font-family:var(--sans,system-ui,sans-serif)}
   #prgBox{width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));background:var(--bg,#14162a);color:var(--ink,#f1efe6);border:2px solid var(--line,#e9e6d8);border-radius:20px 20px 0 0;box-shadow:0 -5px 0 var(--yel,#ffd84d)}
   @media(min-width:600px){#prgBack{align-items:center}#prgBox{border-radius:20px;box-shadow:6px 6px 0 var(--shc,#000)}}
@@ -745,36 +747,200 @@
 
   const NAV_CSS = `
   :host{all:initial}
+  /* --- обычная нижняя панель (ПК и портрет iPad) --- */
   .wrap{display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg,#14162a);border-top:2px solid var(--line,#e9e6d8);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box}
   .in{display:flex;align-items:flex-start;gap:4px;width:min(720px,100%)}
-  a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border:2px solid transparent;border-radius:12px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:10px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-  a b{font-size:20px;line-height:1;font-weight:400}
-  a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  a.on{background:var(--yel,#ffd84d);color:#1b1f3b;border-color:var(--line,#e9e6d8);box-shadow:2px 2px 0 var(--shc,#000);transform:translateY(-3px)}
-  a:focus-visible{outline:3px solid var(--violet,#a290ff);outline-offset:1px}
-  @media (prefers-reduced-motion:reduce){a{transition:none}}`;
+  .wrap a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border:2px solid transparent;border-radius:12px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:10px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+  .wrap a b{font-size:20px;line-height:1;font-weight:400}
+  .wrap a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wrap a.on{background:var(--yel,#ffd84d);color:#1b1f3b;border-color:var(--line,#e9e6d8);box-shadow:2px 2px 0 var(--shc,#000);transform:translateY(-3px)}
+  .wrap a:focus-visible{outline:3px solid var(--violet,#a290ff);outline-offset:1px}
+
+  /* --- поворотное колесо (iPad альбом: четверть справа снизу; телефон: половина по центру снизу) --- */
+  .clip{position:relative;width:100%;height:100%;overflow:hidden;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wheel{position:absolute;left:0;top:0;width:var(--d);height:var(--d);border-radius:50%;background:var(--bg,#14162a);border:2px solid var(--line,#e9e6d8);box-shadow:0 0 0 2px var(--shc,rgba(0,0,0,.35)),0 6px 24px rgba(0,0,0,.45);box-sizing:border-box;pointer-events:auto;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+  .wheel.drag{cursor:grabbing}
+  .wheel::before{content:"";position:absolute;left:50%;top:50%;width:var(--hub);height:var(--hub);transform:translate(-50%,-50%);border-radius:50%;background:var(--card,#1e2240);border:2px dashed var(--line,#e9e6d8);opacity:.9;pointer-events:none}
+  .ring{position:absolute;inset:0;transform:rotate(var(--rot,0deg));will-change:transform}
+  .wheel a{position:absolute;left:50%;top:50%;width:var(--iw);height:var(--iw);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;border:2px solid transparent;border-radius:14px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:9.5px;font-weight:700;line-height:1.05;text-align:center;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--r)) rotate(calc(0deg - var(--a) - var(--rot,0deg)))}
+  .wheel a b{font-size:20px;line-height:1;font-weight:400;pointer-events:none}
+  .wheel a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+  .wheel a.on{background:var(--yel,#ffd84d);color:#1b1f3b;border-color:var(--line,#e9e6d8);box-shadow:2px 2px 0 var(--shc,#000)}
+  .wheel a:focus-visible{outline:3px solid var(--violet,#a290ff);outline-offset:1px}
+  @media (prefers-reduced-motion:reduce){.wrap a{transition:none}}`;
+
+  function getNavMode() {
+    const ua = navigator.userAgent || '';
+    const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || isIPad || /iPhone|iPod|Android|Mobile/i.test(ua);
+    if (!isTouch) return 'bar';
+    if (isIPad) return window.innerWidth > window.innerHeight ? 'quarter' : 'bar';
+    if (Math.min(window.innerWidth, window.innerHeight) < 600) return 'half';
+    return 'bar';
+  }
+
+  let navModeCur = null;
+  let navResizeBound = false;
 
   function buildNav() {
     if (document.getElementById('siteNav')) return;
     let cur = location.pathname.split('/').pop();
     if (!cur) cur = 'index.html';
     const pages = window.isGuest ? PAGES_GUEST : PAGES_ALL;
+    const mode = getNavMode();
+    navModeCur = mode;
+
+    document.documentElement.classList.toggle('nav-quarter', mode === 'quarter');
+    document.documentElement.classList.toggle('nav-half', mode === 'half');
+
     const host = document.createElement('div');
     host.id = 'siteNav';
-    const hs = [['position', 'fixed'], ['left', '0'], ['right', '0'], ['bottom', '0'], ['top', 'auto'],
-      ['height', 'auto'], ['width', 'auto'], ['margin', '0'], ['padding', '0'], ['transform', 'none'],
-      ['display', 'block'], ['z-index', '9998']];
-    hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + NAV_CSS + '</style><div class="wrap"><div class="in">' +
-      pages.map(([h, i, t]) =>
-        `<a href="${h}"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`).join('') +
-      '</div></div>';
-    const wrap = root.querySelector('.wrap');
-    const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('data-theme') === 'light');
-    syncTheme();
-    new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    if (mode === 'bar') {
+      const hs = [['position', 'fixed'], ['left', '0'], ['right', '0'], ['bottom', '0'], ['top', 'auto'],
+        ['height', 'auto'], ['width', 'auto'], ['margin', '0'], ['padding', '0'], ['transform', 'none'],
+        ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'auto']];
+      hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
+      root.innerHTML = '<style>' + NAV_CSS + '</style><div class="wrap"><div class="in">' +
+        pages.map(([h, i, t]) =>
+          `<a href="${h}"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`).join('') +
+        '</div></div>';
+      const wrap = root.querySelector('.wrap');
+      const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('data-theme') === 'light');
+      syncTheme();
+      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    } else {
+      const isQ = mode === 'quarter';
+      const R = isQ ? 178 : Math.min(160, Math.floor(window.innerWidth * 0.44));
+      const rItem = isQ ? 124 : R - 45;
+      const iw = isQ ? 54 : 50;
+      const hub = isQ ? 132 : Math.max(96, Math.round(R * 0.72));
+      const centerAngle = isQ ? -135 : -90;
+      const step = 360 / pages.length;
+      const curIdx = Math.max(0, pages.findIndex(([h]) => h === cur));
+      let rot = centerAngle - curIdx * step;
+
+      const hs = isQ
+        ? [['position', 'fixed'], ['right', '0'], ['left', 'auto'], ['bottom', '0'], ['top', 'auto'],
+           ['width', R + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
+           ['transform', 'none'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']]
+        : [['position', 'fixed'], ['left', '50%'], ['right', 'auto'], ['bottom', '0'], ['top', 'auto'],
+           ['width', (R * 2) + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
+           ['transform', 'translateX(-50%)'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']];
+      hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
+
+      root.innerHTML = `<style>${NAV_CSS}</style>
+        <div class="clip">
+          <div class="wheel" style="--d:${R * 2}px;--r:${rItem}px;--iw:${iw}px;--hub:${hub}px">
+            <div class="ring">
+              ${pages.map(([h, i, t], idx) =>
+                `<a href="${h}" draggable="false" style="--a:${(idx * step).toFixed(2)}deg"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`
+              ).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      const wheel = root.querySelector('.wheel');
+      const ring = root.querySelector('.ring');
+      const setRot = v => { rot = v; ring.style.setProperty('--rot', v.toFixed(2) + 'deg'); };
+      setRot(rot);
+
+      let dragging = false, moved = 0, lastA = 0, lastT = 0, vel = 0, raf = 0, downLink = null;
+      const stopAnim = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+      const getAngle = e => {
+        const rc = wheel.getBoundingClientRect();
+        return Math.atan2(e.clientY - (rc.top + rc.height / 2), e.clientX - (rc.left + rc.width / 2));
+      };
+      const normDa = da => da > Math.PI ? da - Math.PI * 2 : (da < -Math.PI ? da + Math.PI * 2 : da);
+
+      const spinEnd = () => {
+        stopAnim();
+        const tick = () => {
+          if (Math.abs(vel) > 0.18) {
+            setRot(rot + vel);
+            vel *= 0.92;
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+          const k = Math.round((centerAngle - rot) / step);
+          const target = centerAngle - k * step;
+          if (Math.abs(target - rot) > 0.08) {
+            setRot(rot + (target - rot) * 0.2);
+            raf = requestAnimationFrame(tick);
+          } else {
+            setRot(target);
+            raf = 0;
+          }
+        };
+        raf = requestAnimationFrame(tick);
+      };
+
+      wheel.addEventListener('pointerdown', e => {
+        stopAnim();
+        dragging = true;
+        moved = 0;
+        vel = 0;
+        downLink = e.target.closest('a');
+        lastA = getAngle(e);
+        lastT = performance.now();
+        wheel.classList.add('drag');
+        try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+
+      wheel.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const a = getAngle(e);
+        const now = performance.now();
+        const daDeg = normDa(a - lastA) * (180 / Math.PI);
+        const dt = Math.max(8, now - lastT);
+        moved += Math.abs(daDeg);
+        setRot(rot + daDeg);
+        vel = vel * 0.65 + (daDeg / dt * 16) * 0.35;
+        lastA = a;
+        lastT = now;
+      });
+
+      const finish = e => {
+        if (!dragging) return;
+        dragging = false;
+        wheel.classList.remove('drag');
+        try { wheel.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (moved < 6 && downLink) {
+          const href = downLink.getAttribute('href');
+          if (href && href !== cur) location.href = href;
+        } else {
+          spinEnd();
+        }
+        downLink = null;
+      };
+      wheel.addEventListener('pointerup', finish);
+      wheel.addEventListener('pointercancel', finish);
+
+      wheel.addEventListener('click', e => { if (e.detail !== 0) e.preventDefault(); });
+
+      wheel.addEventListener('wheel', e => {
+        e.preventDefault();
+        stopAnim();
+        setRot(rot + (e.deltaY + e.deltaX) * 0.18);
+      }, { passive: false });
+    }
+
     document.body.appendChild(host);
+
+    if (!navResizeBound) {
+      navResizeBound = true;
+      const onResize = () => {
+        const next = getNavMode();
+        if (next !== navModeCur || next === 'half') {
+          const old = document.getElementById('siteNav');
+          if (old) old.remove();
+          buildNav();
+        }
+      };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+    }
   }
 
   /* ---------- окно прогресса по словам ---------- */
