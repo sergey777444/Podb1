@@ -2,12 +2,35 @@
 <html lang="ru" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Say it right — фонетика — ФЛ1-ПОДб-11</title>
 <link rel="stylesheet" href="theme.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
 <script src="app.js?v=24"></script>
 <style>
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
+#deck,#deck .card{
+  touch-action:none!important;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* Базовая ширина на планшетах */
+body .container.narrow{
+  width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 8px);
+}
+
 .ipa-font{font-family:"DejaVu Sans","Charis SIL","Segoe UI",system-ui,sans-serif}
 h2.dlg{display:flex;gap:10px;align-items:center;margin:24px 0 12px;font:italic 800 20px var(--serif)}
 h2.dlg i{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--bg);font:800 13px var(--sans);font-style:normal}
@@ -26,12 +49,11 @@ h2.dlg i{flex:none;width:28px;height:28px;display:grid;place-items:center;border
 .tw b{margin-right:8px;color:var(--soft);font:800 22px var(--serif)}
 .deck{height:300px}
 .deck.empty{height:auto}
-.card{touch-action:pan-y}
 .word{font:800 clamp(30px,10vw,46px)/1.1 var(--serif);word-break:break-word}
 .ipa{font:600 clamp(24px,8vw,36px)/1.2 "DejaVu Sans","Charis SIL","Segoe UI",system-ui,sans-serif}
 .chips{flex-wrap:wrap}
 .chips button{font-family:ui-monospace,monospace}
-#pchips{margin-bottom:10px}
+#pchips{margin-bottom:0}
 .sub{margin:20px 0 14px;color:var(--soft);font:800 12px var(--sans);letter-spacing:.08em;text-transform:uppercase}
 .roles{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
 .roles .rl{color:var(--soft);font:700 12px var(--sans)}
@@ -50,9 +72,15 @@ h2.dlg i{flex:none;width:28px;height:28px;display:grid;place-items:center;border
 .b .ph{border-left-color:var(--red)}
 .tw .ph{margin-top:10px;border-left-color:var(--yel)}
 body.hide-ph .ph{display:none}
-.phtog{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);font:800 12px var(--sans);letter-spacing:.03em;cursor:pointer}
+.phtog{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);font:800 12px var(--sans);letter-spacing:.03em;cursor:pointer}
 .phtog .ipa-font{font-weight:600;font-size:14px}
 .phtog[aria-pressed="true"]{background:var(--yel);color:#1b1f3b}
+
+/* ---- панель фильтров и прогресса ---- */
+.box.panel{padding:14px;margin-bottom:14px}
+.box.panel[hidden]{display:none}
+#pPanel[hidden],#cPanel[hidden]{display:none}
+#cPanel .bar{margin:6px 0 10px}
 
 /* ---- ввод транскрипции ---- */
 .tform{display:flex;gap:8px;margin:0 4px 8px}
@@ -72,209 +100,201 @@ body.hide-ph .ph{display:none}
 .kc p{margin:0 0 4px}
 .kc u{padding:0 3px;border-radius:3px;background:var(--yel);color:#1b1f3b;text-decoration:none;font-weight:700}
 
-/* ---- обёртки для адаптива ---- */
-.side-nav{display:contents}
-.side-tools{display:none}
-.c-grid{display:block}
+/* ===================================================================== */
+/* 1. iPad ПОРТРЕТ (вертикально)                                         */
+/* ===================================================================== */
+@media (min-width: 700px) and (orientation: portrait) {
+  body .container.narrow{width:min(720px, calc(100% - 48px))}
+  .deck{height:360px}
+  .ctl{gap:24px}
+  .ctl button{width:68px;height:68px;font-size:26px}
+  .ctl .sm{width:52px;height:52px}
+}
 
-/* ---- iPad в горизонтальной ориентации (навигация справа) ---- */
-@media (min-width:900px) and (orientation:landscape){
-  .container.narrow{
-    max-width:1240px;
-    padding-left:max(22px,env(safe-area-inset-left));
-    padding-right:max(22px,env(safe-area-inset-right));
-    padding-bottom:96px;
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px):                             */
+/*    Слева — рабочая зона (Практика / Карточки + пульт / Quizlet);      */
+/*    Справа — шапка, вкладки и панель фильтров/прогресса                */
+/* ===================================================================== */
+@media (min-width: 900px) and (orientation: landscape) {
+  body .container.narrow{
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1360px;
+    padding-top:calc(var(--bar-h) + 8px);
     display:grid;
-    grid-template-columns:minmax(0,1fr) 270px;
-    gap:24px;
+    grid-template-columns:minmax(0,1fr) 340px;
+    column-gap:24px;
     align-items:start;
   }
-  .container.narrow > main{
+
+  /* Правая колонка: липкая навигация */
+  .side-col{
+    grid-column:2;
+    grid-row:1;
+    position:sticky;
+    top:calc(var(--bar-h) + 8px);
+  }
+
+  .hero{
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .hero::after{display:none}
+  .hero .badge{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.15}
+  .hero p{margin-top:6px;font-size:13px}
+
+  nav.tabs{
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+  }
+  nav.tabs button{padding:9px 6px;font-size:13px}
+
+  .box.panel{
+    padding:12px 14px;
+    margin-bottom:0;
+  }
+  .box.panel .phtog{
+    width:100%;
+    justify-content:center;
+    margin:0 0 10px;
+  }
+  .box.panel .chips{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:5px;
+    margin:0;
+  }
+  .box.panel .chips button{
+    font-size:12.5px;
+    padding:6px 2px;
+    text-align:center;
+    margin:0;
+  }
+  .box.panel .chips button[data-k="all"]{
+    grid-column:1 / -1;
+  }
+
+  /* Левая колонка: рабочая зона */
+  main{
     grid-column:1;
     grid-row:1;
     min-width:0;
   }
 
-  /* правая панель навигации */
-  .side-nav{
-    display:flex;
-    flex-direction:column;
-    gap:12px;
-    grid-column:2;
-    grid-row:1;
-    position:sticky;
-    top:14px;
-    max-height:calc(100vh - 104px);
-    max-height:calc(100dvh - 104px);
-    overflow-y:auto;
-    padding:14px;
-    background:var(--card);
-    border:2px solid var(--line);
-    border-radius:16px;
-    box-shadow:var(--sh);
-    -webkit-overflow-scrolling:touch;
-  }
-  .side-nav .hero{
-    margin:0;
-    padding:0 0 10px;
-    border-bottom:2px dashed var(--line);
-    text-align:left;
-  }
-  .side-nav .hero h1{font-size:24px;margin:6px 0 4px}
-  .side-nav .hero p{font-size:12px;line-height:1.35;margin:0}
+  #p .bub{max-width:78%}
 
-  .side-nav nav.tabs{
-    position:static;
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    margin:0;
-    padding:0;
-    background:transparent;
-    border:0;
-    box-shadow:none;
-  }
-  .side-nav nav.tabs button{
-    width:100%;
-    min-height:42px;
-    text-align:left;
-    padding:9px 12px;
-    border-radius:12px;
-    -webkit-tap-highlight-color:transparent;
-  }
-
-  /* фильтр звуков и кнопка транскрипции внутри правой панели */
-  .side-tools{
-    padding-top:10px;
-    border-top:2px dashed var(--line);
-  }
-  .side-tools .phtog{
-    width:100%;
-    justify-content:center;
-    margin:0 0 10px;
-    min-height:40px;
-  }
-  .side-tools .chips{
+  /* Сетка вкладки «Карточки» с вертикальным пультом под правый большой палец */
+  #c.pane.on{
     display:grid;
-    grid-template-columns:repeat(4,1fr);
-    gap:6px;
-    margin:0;
-  }
-  .side-tools .chips button{
-    min-height:36px;
-    padding:6px 4px;
-    text-align:center;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .side-tools .chips button[data-k="all"]{
-    grid-column:1 / -1;
-  }
-
-  /* вкладка «Практика» */
-  #p .bub{max-width:74%}
-  #p .roles button{min-height:36px}
-
-  /* вкладка «Карточки»: 2 колонки без прокрутки */
-  #c .bar{margin-top:0}
-  #c .c-grid{
-    display:grid;
-    grid-template-columns:minmax(0,1.05fr) minmax(270px,.95fr);
-    column-gap:20px;
-    row-gap:10px;
+    grid-template-columns:minmax(0,1fr) 82px;
+    column-gap:16px;
     align-items:start;
-    margin-top:10px;
   }
-  #c .deck{
+  #deck{
     grid-column:1;
-    grid-row:1 / span 3;
-    height:clamp(250px,42vh,330px);
-    margin:0;
+    grid-row:1;
+    height:310px;
+    margin:6px 0 12px;
   }
-  #c .deck.empty{height:auto}
-  #c .ctl{
+  #deck.empty{height:auto}
+  #tForm{
+    grid-column:1;
+    grid-row:2;
+    margin:0 0 8px;
+  }
+  #sym{
+    grid-column:1;
+    grid-row:3;
+    margin:0 0 6px;
+  }
+  #tRes{
     grid-column:1;
     grid-row:4;
-    margin-top:4px;
+    margin:4px 0 6px;
   }
-  #c .c-grid > .hint{
-    grid-column:1;
+  #c .hint{
+    grid-column:1 / -1;
     grid-row:5;
-    margin-top:2px !important;
-  }
-  #c .tform{
-    grid-column:2;
-    grid-row:1;
-    margin:0;
-  }
-  #c .tres{
-    grid-column:2;
-    grid-row:2;
-    margin:0;
-    text-align:left;
-  }
-  #c .sym{
-    grid-column:2;
-    grid-row:3 / span 3;
-    margin:0;
-    gap:6px;
-    align-content:start;
-  }
-  #c .sym button{
-    min-width:40px;
-    min-height:40px;
-    -webkit-tap-highlight-color:transparent;
+    text-align:center;
+    margin-top:8px!important;
   }
 
-  /* вкладка «Quizlet» */
+  /* Вертикальный пульт для большого пальца правой руки */
+  #c .ctl{
+    grid-column:2;
+    grid-row:1 / span 3;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
+  }
+  #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
+  #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
+  #c .ctl .no{order:3;width:64px;height:64px;font-size:24px}
+
   #q iframe{
-    height:calc(100vh - 130px);
-    height:calc(100dvh - 130px);
-    min-height:520px;
+    height:calc(100vh - var(--bar-h, 56px) - 110px);
+    height:calc(100dvh - var(--bar-h, 56px) - 110px);
+    min-height:500px;
   }
 }
 </style>
 </head>
 <body>
 <div class="container narrow">
-  <aside class="side-nav">
+  <div class="side-col">
     <header class="hero">
       <span class="badge">🎓 ФЛ1 • ПОДб-11</span>
       <h1>Say it <span class="hl">right.</span></h1>
       <p>Диалоги, скороговорки и карточки со словами · все гласные английского</p>
     </header>
+
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-t="p">Практика</button>
       <button role="tab" aria-selected="false" data-t="c">Карточки</button>
       <button role="tab" aria-selected="false" data-t="q">Quizlet</button>
     </nav>
-    <div class="side-tools" id="sideTools"></div>
-  </aside>
+
+    <div class="box panel" id="sidePanel">
+      <div id="pPanel"></div>
+      <div id="cPanel" hidden>
+        <div class="stat"><span id="st1"></span><span id="st2"></span></div>
+        <div class="bar"><div id="prog"></div></div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+  </div>
 
   <main>
-    <section id="p" class="pane on">
-      <div id="pTools"></div>
-      <div id="pBody"></div>
-    </section>
+    <section id="p" class="pane on"></section>
 
     <section id="c" class="pane">
-      <div class="chips" id="chips"></div>
-      <div class="bar"><div id="prog"></div></div>
-      <div class="stat"><span id="st1"></span><span id="st2"></span></div>
-      <div class="c-grid">
-        <div class="deck" id="deck"></div>
-        <form class="tform" id="tForm" autocomplete="off">
-          <input id="tIn" type="text" placeholder="Напишите транскрипцию, напр. siː" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
-          <button type="submit">Проверить</button>
-        </form>
-        <div class="sym" id="sym"></div>
-        <div class="tres" id="tRes"></div>
-        <div class="ctl">
-          <button class="no" id="bNo" aria-label="Повторить">✕</button>
-          <button class="sm" id="bUndo" aria-label="Вернуть">↺</button>
-          <button class="ok" id="bOk" aria-label="Выучил">✓</button>
-        </div>
-        <p class="hint" style="text-align:center;margin-top:14px">Тап — перевернуть · вправо — выучил · влево — повторить · или напишите транскрипцию</p>
+      <div class="deck" id="deck"></div>
+      <form class="tform" id="tForm" autocomplete="off">
+        <input id="tIn" type="text" placeholder="Напишите транскрипцию, напр. siː" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button type="submit">Проверить</button>
+      </form>
+      <div class="sym" id="sym"></div>
+      <div class="tres" id="tRes"></div>
+      <div class="ctl">
+        <button class="no" id="bNo" aria-label="Повторить">✕</button>
+        <button class="sm" id="bUndo" aria-label="Вернуть">↺</button>
+        <button class="ok" id="bOk" aria-label="Выучил">✓</button>
       </div>
+      <p class="hint" style="text-align:center;margin-top:14px">Тап — перевернуть · вправо — выучил · влево — повторить · или напишите транскрипцию</p>
     </section>
 
     <section id="q" class="pane">
@@ -702,7 +722,7 @@ function renderP(){
   const chips='<div class="chips" id="pchips">'+["all",...KEYS].map(k=>
     `<button aria-pressed="${k==pFilt}" data-k="${k}">${k=="all"?"Все":"["+k+"]"}</button>`).join("")+'</div>';
   const legend='<p class="legend"><span><b style="background:var(--blue)"></b>читает один</span><span><b style="background:var(--red)"></b>читает другой</span></p>'+
-    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть. Британская транскрипция (Cambridge) под репликами и скороговорками — кнопкой выше её можно скрыть.</p>';
+    '<p class="legend" style="margin-top:6px">Нажмите на A или B, чтобы скрыть реплики этой стороны. Тап по скрытой реплике — подсмотреть. Британская транскрипция (Cambridge) под репликами и скороговорками — кнопкой на панели её можно скрыть.</p>';
   let body="";
   KEYS.forEach(k=>{
     if(pFilt!="all"&&k!=pFilt)return;
@@ -712,12 +732,12 @@ function renderP(){
     if(tws.length)body+='<h3 class="sub">Скороговорки '+(pFilt=="all"?"["+k+"]":"")+'</h3>'+
       tws.map(([t,i])=>`<div class="tw"><small>${t[1]}</small><b>${i+1}</b>${hl(t[0],t[2])}${TWTR[i]?`<div class="ph"><span class="sl">/</span>${TWTR[i]}<span class="sl">/</span></div>`:""}</div>`).join("");
   });
-  $("#pTools").innerHTML=tog+chips;
-  $("#pBody").innerHTML=legend+body;
+  $("#pPanel").innerHTML=tog+chips;
+  $("#p").innerHTML=legend+body;
   applyPh();
 }
 
-$("#pTools").onclick=e=>{
+$("#pPanel").onclick=e=>{
   if(e.target.closest("#phTog")){
     showPh=!showPh;
     try{localStorage.setItem("sr_ph",showPh?"1":"0")}catch(x){}
@@ -728,14 +748,14 @@ $("#pTools").onclick=e=>{
   if(kb){pFilt=kb.dataset.k;renderP();window.scrollTo(0,0)}
 };
 
-$("#pBody").onclick=e=>{
+$("#p").onclick=e=>{
   const rb=e.target.closest("[data-role]");
   if(rb){
     const key=rb.dataset.d+"|"+rb.dataset.role,on=!blurred.has(key);
     if(on)blurred.add(key);else blurred.delete(key);
     saveBlur();
     rb.setAttribute("aria-pressed",on);
-    document.querySelectorAll("#pBody .row").forEach(r=>{
+    document.querySelectorAll("#p .row").forEach(r=>{
       if(r.dataset.d==rb.dataset.d&&r.classList.contains(rb.dataset.role)){r.classList.toggle("blur",on);r.classList.remove("peek")}
     });
     return;
@@ -995,41 +1015,30 @@ $("#bUndo").onclick=()=>{
 
 $("#chips").onclick=e=>{const k=e.target.dataset.k;if(k){filt=k;start()}};
 
-/* ---------- адаптивная перекладка фильтров в правый сайдбар на iPad (альбом) ---------- */
-const mqlLand=window.matchMedia("(min-width: 900px) and (orientation: landscape)");
-function syncLayout(){
-  const st=$("#sideTools"),pt=$("#pTools"),ch=$("#chips"),p=$("#p"),c=$("#c");
-  const cur=document.querySelector('nav.tabs button[aria-selected="true"]');
-  const tab=cur?cur.dataset.t:"p";
-  if(mqlLand.matches){
-    if(tab==="p"){
-      if(pt.parentNode!==st)st.appendChild(pt);
-      if(ch.parentNode!==c)c.prepend(ch);
-    }else if(tab==="c"){
-      if(ch.parentNode!==st)st.appendChild(ch);
-      if(pt.parentNode!==p)p.prepend(pt);
-    }else{
-      if(pt.parentNode!==p)p.prepend(pt);
-      if(ch.parentNode!==c)c.prepend(ch);
-    }
-    st.style.display=st.children.length?"block":"none";
-  }else{
-    if(pt.parentNode!==p)p.prepend(pt);
-    if(ch.parentNode!==c)c.prepend(ch);
-    st.style.display="none";
-  }
-}
-
-document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x==b));
-  document.querySelectorAll("section.pane").forEach(s=>s.classList.toggle("on",s.id==b.dataset.t));
-  syncLayout();
+function switchTab(t){
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t==t));
+  document.querySelectorAll("section.pane").forEach(s=>s.classList.toggle("on",s.id==t));
+  $("#sidePanel").hidden=(t==="q");
+  $("#pPanel").hidden=(t!=="p");
+  $("#cPanel").hidden=(t!=="c");
   window.scrollTo(0,0);
-});
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.t));
 
-if(mqlLand.addEventListener)mqlLand.addEventListener("change",syncLayout);
-else if(mqlLand.addListener)mqlLand.addListener(syncLayout);
-syncLayout();
+/* Блокируем жест браузерного смахивания «Назад/Вперёд» при свайпах внутри колоды карточек */
+(function(){
+  const deck=document.getElementById('deck');
+  if(!deck)return;
+  deck.addEventListener('touchstart',e=>{
+    if(e.touches.length===1){
+      const x=e.touches[0].pageX;
+      if(x<35||x>window.innerWidth-35)e.preventDefault();
+    }
+  },{passive:false,capture:true});
+  deck.addEventListener('touchmove',e=>{
+    if(e.touches.length===1)e.preventDefault();
+  },{passive:false,capture:true});
+})();
 
 window.onload=loadProgressFromCloud;
 /* после входа подтягиваем сохранённый прогресс */
