@@ -753,6 +753,10 @@
     const c = await loadScriptOnce('words-chinese-cibernaya.js?v=1', 'ZH_CIB');
     return [['Ван Юньдун', w, 'chinese-wang.html'], ['Циберная', c, 'chinese-cibernaya.html']];
   }
+  /* испанский: словарь Español en vivo лежит в words-spanish.js (ES_WORDS) */
+  async function loadEsWords() {
+    return loadScriptOnce('words-spanish.js?v=1', 'ES_WORDS');
+  }
   /* ключ слова в сохранении — само слово: выученное в одной категории считается выученным во всех */
   const enKey = (g, w) => w[0];
 
@@ -852,6 +856,7 @@
     ['latin.html', '🏛️', 'Латынь', true],
     ['chinese-wang.html', '🀄', 'Ван Ю.', true],
     ['chinese-cibernaya.html', '🈶', 'Циберная', true],
+    ['spanish.html', '🇪🇸', 'Испанский', false],
     ['irregular.html', '📐', 'Глаголы', true],
     ['history.html', '🏰', 'История', false],
     ['tmk.html', '🧠', 'ТМК', false],
@@ -889,6 +894,14 @@
       return pr.navPages.some(h => ZH_HREFS.has(h));
     }
     return !NO_ZH_GROUPS.has(pr.group || '');
+  }
+
+  function hasSpanishEnabled() {
+    const pr = window.userProfile || {};
+    if (Array.isArray(pr.navPages) && pr.navPages.length) {
+      return pr.navPages.includes('spanish.html');
+    }
+    return false;
   }
 
   function rebuildNav() {
@@ -1098,7 +1111,7 @@
     const close = () => back.remove();
     back.addEventListener('click', e => { if (e.target === back) close(); });
 
-    let learned = new Set(), enLearned = new Set(), chLearned = new Set(), laLearned = new Set(), grLearned = new Set();
+    let learned = new Set(), enLearned = new Set(), chLearned = new Set(), laLearned = new Set(), grLearned = new Set(), esLearned = new Set();
     try {
       const saved = await window.userData.get('phonetics_learned_words');
       if (Array.isArray(saved)) learned = new Set(saved);
@@ -1118,6 +1131,10 @@
     try {
       const saved = await window.userData.get('grammar_irregular_verbs_learned');
       if (Array.isArray(saved)) grLearned = new Set(saved);
+    } catch (e) { console.error(e); }
+    try {
+      const saved = await window.userData.get('spanish_learned_words');
+      if (Array.isArray(saved)) esLearned = new Set(saved);
     } catch (e) { console.error(e); }
     /* если облако пустое — подтянуть localStorage (в т.ч. для неподтверждённых) */
     try {
@@ -1144,10 +1161,17 @@
         if (Array.isArray(a)) grLearned = new Set(a);
       }
     } catch (e) {}
+    try {
+      if (!esLearned.size) {
+        const a = JSON.parse(localStorage.getItem('spanish_learned_words') || '[]');
+        if (Array.isArray(a)) esLearned = new Set(a);
+      }
+    } catch (e) {}
     const GR = await loadScriptOnce('irregular-data.js?v=1', 'IRREGULAR_VERBS');
     const EN = await loadEnWords();
     const LA = await loadLatWords();
     const ZH = await loadZhTeachers();
+    const ES = await loadEsWords();
 
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -1231,6 +1255,25 @@
         }).join('') + `<a class="go" href="${href}">Открыть карточки</a>`;
     }).join('');
 
+    /* испанский: прогресс по урокам 1-7 */
+    const esUniq = arr => { const s = new Set(); arr.forEach(x => x.words.forEach(w => s.add(w[0]))); return [...s]; };
+    const esAll = esUniq(ES), esDone = esAll.filter(w => esLearned.has(w)).length;
+    const esPct = esAll.length ? Math.round(esDone / esAll.length * 100) : 0;
+    const esLessons = [...new Set(ES.map(g => g.lesson))];
+
+    const esHtml = esAll.length ?
+      `<h4>🇪🇸 Испанский · Español en vivo</h4>
+       <div class="sub">Выучено слов: ${esDone} из ${esAll.length} (${esPct}%)</div>
+       <div class="bar"><i style="width:${esPct}%"></i></div>` +
+      esLessons.map(l => {
+        const gs = ES.filter(g => g.lesson === l);
+        const u = esUniq(gs), d = u.filter(w => esLearned.has(w)).length;
+        const p = u.length ? Math.round(d / u.length * 100) : 0;
+        return `<div class="grp"><div class="gh"><span>Урок ${esc(l)}</span><small>${d} / ${u.length} (${p}%)</small></div>
+          <div class="bar"><i style="width:${p}%"></i></div></div>`;
+      }).join('') +
+      `<a class="go" href="spanish.html">Открыть карточки</a>` : '';
+
     let mainTab = 'prg';
     let subj = 'all';
     try { subj = localStorage.getItem('prg_subject') || 'all'; } catch (e) {}
@@ -1249,16 +1292,19 @@
     const paint = () => {
       const pr = window.userProfile || {};
       const showZh = hasChineseEnabled();
+      const showEs = hasSpanishEnabled() || esLearned.size > 0;
       const SUBJ = [
         ['all', 'Все'],
         ['en', '🇬🇧 Английский'],
         ['la', '🏛️ Латынь'],
         ['ph', '🔤 Фонетика'],
         ...(showZh ? [['ch', '🀄 Китайский']] : []),
+        ...(showEs ? [['es', '🇪🇸 Испанский']] : []),
         ['gr', '📐 Грамматика']
       ];
       const BLOCK = { en: enHtml, la: laHtml, ph: phHtml, gr: grHtml };
       if (showZh) BLOCK.ch = chHtml;
+      if (showEs) BLOCK.es = esHtml;
       if (subj !== 'all' && !BLOCK[subj]) subj = 'all';
 
       const grpLabel = pr.group ? ` · ${esc(pr.group)}` : '';
@@ -1268,7 +1314,7 @@
         bodyHtml =
           `<div class="sel">${SUBJ.map(([k, t]) => `<button type="button" data-k="${k}" class="${subj === k ? 'on' : ''}">${t}</button>`).join('')}</div>` +
           (subj === 'all'
-            ? enHtml + laHtml + phHtml + (showZh ? chHtml : '') + grHtml
+            ? enHtml + laHtml + phHtml + (showZh ? chHtml : '') + (showEs ? esHtml : '') + grHtml
             : BLOCK[subj] || '<div class="sub">Нет данных</div>');
       } else {
         const curTh = document.documentElement.getAttribute('data-theme');
