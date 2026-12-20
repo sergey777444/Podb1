@@ -2,13 +2,18 @@
    Режимы:
    - админ                    → всё
    - подтверждённый ученик    → всё, кроме правки ДЗ/конспектов
-   - неподтверждённый (гость) → урезанный сайт, прогресс только в браузере, профиль (ник/аватар) сохраняется */
+   - неподтверждённый (гость) → урезанный сайт, прогресс только в браузере, профиль (ник/аватар/настройки) сохраняется */
 (function () {
   const SB_URL = 'https://kmimcxrbdpsubpquenxz.supabase.co';
   const SB_KEY = 'sb_publishable__n7rX8CQCOxBvQlA3l0BBw_AnhSor-_';
   const HW_ID = 'ac41837c39a8785f2ce4';   // старый npoint ДЗ
   const NT_ID = 'b0bf097d8c176bdc856e';   // старый npoint конспектов
   const DOMAIN = '@group.local';
+
+  const GROUPS = ['ФЛ1-ПОДб-11', 'ФЛ1-ПОДб-12', 'ФЛ1-ПС-12', 'ФЛ1-ПС-13'];
+  const NO_ZH_GROUPS = new Set(['ФЛ1-ПС-12', 'ФЛ1-ПС-13']);
+  const ZH_HREFS = new Set(['chinese-wang.html', 'chinese-cibernaya.html']);
+  const GUEST_BLOCKED = new Set(['notes.html', 'base.html', 'journal.html']);
 
   /* ---------- тема: одна на все страницы ---------- */
   /* ---------- анимированные фоны тем (canvas): Терминал, Сакура, Лес, Космос ---------- */
@@ -132,7 +137,7 @@
   try { const v = localStorage.getItem('user-theme'); if (THEMES.some(x => x[0] === v)) savedTheme = v; } catch (e) {}
   document.documentElement.setAttribute('data-theme', savedTheme);
   window.setTheme = applyTheme;
-  /* кнопка 🌓: тёмная ↔ светлая (остальные темы выбираются в профиле) */
+  /* кнопка 🌓: тёмная ↔ светлая (остальные темы выбираются в настройках профиля) */
   window.toggleTheme = function () {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   };
@@ -172,7 +177,6 @@
   [data-theme="neon"] h1{text-shadow:0 0 16px rgba(255,43,214,.7)}
   [data-theme="neon"] .hero,[data-theme="neon"] .box{box-shadow:4px 4px 0 var(--shc),0 0 22px rgba(45,226,230,.25)}
 
-  
   /* 🌸 Сакура: нежный розовый, мягкие тени, округлый шрифт, лепестки */
   [data-theme="sakura"]{--bg:#fff0f4;--grid:rgba(240,150,180,.12);--ink:#4a2332;--soft:#9a6b7d;--card:#fffafc;--line:#f0b4c8;--shc:rgba(232,120,160,.28);--yel:#ffc2d4;--r:24px;--sh:0 10px 28px rgba(232,120,160,.22);
     --blue:#6b8cff;--blue-s:#d9e2ff;--red:#ec4f83;--red-s:#ffd0df;--green:#3fb97a;--violet:#b583f5;--ok-bg:rgba(63,185,122,.14);--no-bg:rgba(236,79,131,.12);
@@ -322,7 +326,7 @@
   }
 
   /* ---------- данные ученика (прогресс карточек и т.д.) ----------
-     'profile' (ник/аватар) доступен любому вошедшему, остальное — только подтверждённым. */
+     'profile' (ник/аватар/группа/панель) доступен любому вошедшему, остальное — только подтверждённым. */
   window.userData = {
     async get(key) {
       if (!window.authUser) return null;
@@ -337,6 +341,19 @@
     }
   };
 
+  async function saveProfilePatch(patch) {
+    const next = Object.assign({}, window.userProfile || {}, patch);
+    if (window.authUser) {
+      const { error } = await sb.from('user_data').upsert({ user_id: window.authUser.id, key: 'profile', value: next });
+      if (error) throw error;
+    }
+    window.userProfile = next;
+    window.userGroup = next.group || '';
+    paintBar();
+    rebuildNav();
+    return next;
+  }
+
   /* ---------- интерфейс входа и верхняя панель (используют переменные из theme.css) ---------- */
   const css = document.createElement('style');
   css.textContent = `
@@ -344,8 +361,8 @@
     background-color:var(--bg,#14162a);background-image:linear-gradient(var(--grid,#1f2345) 1px,transparent 1px),linear-gradient(90deg,var(--grid,#1f2345) 1px,transparent 1px);background-size:24px 24px}
   #authGate form{position:relative;width:min(360px,100%);display:grid;gap:12px;padding:26px 22px;background:var(--card,#1e2240);border:2px solid var(--line,#e9e6d8);border-radius:16px;box-shadow:5px 5px 0 var(--shc,#000)}
   #authGate h2{margin:0 0 4px;font:italic 800 26px var(--serif,Georgia,serif)}
-  #authGate input{padding:12px 14px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--bg,#14162a);color:var(--ink,#fff);font:600 15px var(--sans,system-ui,sans-serif);outline:none}
-  #authGate input:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
+  #authGate input,#authGate select{width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--bg,#14162a);color:var(--ink,#fff);font:600 15px var(--sans,system-ui,sans-serif);outline:none}
+  #authGate input:focus,#authGate select:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
   #authGate button{padding:12px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--yel,#ffd84d);color:#1b1f3b;font:800 15px var(--sans,system-ui,sans-serif);box-shadow:3px 3px 0 var(--shc,#000);cursor:pointer}
   #authGate button:active{transform:translate(3px,3px);box-shadow:none}
   #authGate button:disabled{opacity:.6}
@@ -386,8 +403,7 @@
     return bar;
   }
 
-
-  /* ---------- профиль: никнейм и аватарка (хранятся в user_data под ключом 'profile') ---------- */
+  /* ---------- профиль: никнейм, аватарка, группа ---------- */
   const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const AV_EMOJI = ['🦊','🐼','🐨','🦁','🐯','🐸','🐵','🦄','🐙','🦉','🐧','🐱','🐶','🐰','🦋','🐢','🌵','🍀','🌸','🍉','🚀','🎧','🎮','📚'];
   const AV_COLORS = ['#ffd84d','#7aa2ff','#ff7b8a','#4fd1a0','#a290ff','#f0b44c','#5ad0e6','#f7a8d8'];
@@ -420,7 +436,13 @@
 
   function openProfileEditor(login, done) {
     const cur = window.userProfile || {};
-    const st = { nick: cur.nick || '', emoji: cur.emoji || '', color: cur.color || AV_COLORS[0], photo: cur.photo || '' };
+    const st = {
+      nick: cur.nick || '',
+      emoji: cur.emoji || '',
+      color: cur.color || AV_COLORS[0],
+      photo: cur.photo || '',
+      group: GROUPS.includes(cur.group) ? cur.group : ''
+    };
     const back = document.createElement('div');
     back.id = 'pfBack';
     back.innerHTML = `<div id="pfBox">
@@ -428,16 +450,16 @@
       <div class="pv"></div>
       <label for="pfNick">Никнейм</label>
       <input id="pfNick" maxlength="20" autocomplete="off" placeholder="Логин для входа: ${escH(login)}">
+      <label>Группа</label>
+      <div class="th">${GROUPS.map(g => `<button type="button" data-g="${escH(g)}">${escH(g)}</button>`).join('')}</div>
       <label>Аватарка</label>
       <div class="em">${AV_EMOJI.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>
       <div class="cl">${AV_COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Цвет"></button>`).join('')}</div>
       <div class="ph"><button type="button" id="pfPhoto">📷 Своё фото</button><button type="button" id="pfDel">Убрать фото</button></div>
-      <label>Тема сайта (на этом устройстве)</label>
-      <div class="th">${THEMES.map(([k, t]) => `<button type="button" data-t="${k}">${t}</button>`).join('')}</div>
       <input type="file" id="pfFile" accept="image/*" hidden>
       <div id="pfErr"></div>
       <button type="button" class="go" id="pfSave">Сохранить</button>
-      <button type="button" class="go ghost" id="pfClear">Сбросить на логин</button>
+      <button type="button" class="go ghost" id="pfClear">Сбросить ник и аватар</button>
     </div>`;
     document.body.appendChild(back);
     const $ = s => back.querySelector(s);
@@ -450,11 +472,10 @@
       $('.pv').innerHTML = avatarHtml(st, 88, (st.nick || login).charAt(0).toUpperCase());
       back.querySelectorAll('.em button').forEach(b => b.classList.toggle('on', !st.photo && b.dataset.e === st.emoji));
       back.querySelectorAll('.cl button').forEach(b => b.classList.toggle('on', b.dataset.c === st.color));
+      back.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === st.group));
       $('#pfDel').style.display = st.photo ? '' : 'none';
     };
-    const syncTh = () => back.querySelectorAll('.th button').forEach(b => b.classList.toggle('on', b.dataset.t === document.documentElement.getAttribute('data-theme')));
-    back.querySelectorAll('.th button').forEach(b => b.onclick = () => { applyTheme(b.dataset.t); syncTh(); });
-    syncTh();
+    back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { st.group = b.dataset.g; sync(); });
     back.querySelectorAll('.em button').forEach(b => b.onclick = () => { st.emoji = b.dataset.e; st.photo = ''; sync(); });
     back.querySelectorAll('.cl button').forEach(b => b.onclick = () => { st.color = b.dataset.c; sync(); });
     $('#pfDel').onclick = () => { st.photo = ''; sync(); };
@@ -479,22 +500,26 @@
       e.target.value = '';
     };
 
-    const save = async value => {
+    const save = async patch => {
       const btn = $('#pfSave');
       btn.disabled = true;
-      const { error } = await sb.from('user_data').upsert({ user_id: window.authUser.id, key: 'profile', value });
-      btn.disabled = false;
-      if (error) { console.error(error); $('#pfErr').textContent = 'Не удалось сохранить, попробуйте ещё раз'; return; }
-      window.userProfile = value;
-      paintBar();
-      close();
-      if (done) done();
+      try {
+        await saveProfilePatch(patch);
+        close();
+        if (done) done();
+      } catch (error) {
+        console.error(error);
+        $('#pfErr').textContent = 'Не удалось сохранить, попробуйте ещё раз';
+      } finally {
+        btn.disabled = false;
+      }
     };
     $('#pfSave').onclick = () => save({
       nick: st.nick.replace(/\s+/g, ' ').trim().slice(0, 20),
-      emoji: st.emoji, color: st.color, photo: st.photo
+      emoji: st.emoji, color: st.color, photo: st.photo,
+      group: st.group
     });
-    $('#pfClear').onclick = () => save({});
+    $('#pfClear').onclick = () => save({ nick: '', emoji: '', color: '', photo: '' });
     sync();
     setTimeout(() => $('#pfNick').focus(), 50);
   }
@@ -504,9 +529,13 @@
     if (document.getElementById('authGate')) return;
     const g = document.createElement('div');
     g.id = 'authGate';
-    g.innerHTML = `<form novalidate><h2>🎓 ФЛ1 • ПОДб-11</h2>
+    g.innerHTML = `<form novalidate><h2>🎓 Портал ФЛ1</h2>
       <div class="atabs"><button type="button" data-m="in" class="on">Вход</button><button type="button" data-m="up">Регистрация</button></div>
       <input id="aName" class="up" placeholder="Фамилия и имя" autocomplete="name" hidden>
+      <select id="aGroup" class="up" hidden>
+        <option value="">Выберите группу</option>
+        ${GROUPS.map(gr => `<option value="${escH(gr)}">${escH(gr)}</option>`).join('')}
+      </select>
       <input id="aLogin" placeholder="Логин" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
       <input id="aPass" type="password" placeholder="Пароль" autocomplete="current-password">
       <input id="aPass2" class="up" type="password" placeholder="Повторите пароль" autocomplete="new-password" hidden>
@@ -539,13 +568,15 @@
         if (error) return err('Неверный логин или пароль');
       } else {
         const name = $('#aName').value.replace(/\s+/g, ' ').trim();
+        const group = $('#aGroup').value;
         if (name.length < 3) return err('Введите фамилию и имя');
+        if (!GROUPS.includes(group)) return err('Выберите вашу группу');
         if (!/^[a-z0-9._-]{3,20}$/.test(login)) return err('Логин: 3–20 символов, латиница, цифры, . _ -');
         if (pass.length < 6) return err('Пароль — минимум 6 символов');
         if (pass !== $('#aPass2').value) return err('Пароли не совпадают');
         btn.disabled = true;
         const { data, error } = await sb.auth.signUp({
-          email: login + DOMAIN, password: pass, options: { data: { full_name: name } }
+          email: login + DOMAIN, password: pass, options: { data: { full_name: name, group } }
         });
         if (error) {
           btn.disabled = false;
@@ -555,6 +586,10 @@
           btn.disabled = false;
           return err('Аккаунт создан, но вход не выполнен. Выключите «Confirm email» в Supabase.');
         }
+        /* сохраняем выбранную группу в профиль пользователя */
+        try {
+          await sb.from('user_data').upsert({ user_id: data.session.user.id, key: 'profile', value: { group } });
+        } catch (ge) { console.error(ge); }
         /* пароль для админ-панели (таблица читается только админами) */
         let { error: pe } = await sb.from('student_passwords').insert({ login, password: pass });
         if (pe) ({ error: pe } = await sb.from('student_passwords').update({ password: pass }).eq('login', login));
@@ -598,14 +633,16 @@
     }
 
     try { window.userProfile = (await window.userData.get('profile')) || {}; } catch (e) { window.userProfile = {}; }
+    if (!window.userProfile.group && session.user.user_metadata && GROUPS.includes(session.user.user_metadata.group)) {
+      window.userProfile.group = session.user.user_metadata.group;
+    }
+    window.userGroup = window.userProfile.group || '';
 
-    /* пересобрать нижнюю навигацию под текущий статус */
-    const oldNav = document.getElementById('siteNav');
-    if (oldNav) oldNav.remove();
-    buildNav();
+    /* пересобрать навигацию под текущий статус, группу и настройки */
+    rebuildNav();
 
     const bar = mountBar(
-      `<span id="bProfile" role="button" tabindex="0" title="Мой профиль и прогресс" style="cursor:pointer"></span>`,
+      `<span id="bProfile" role="button" tabindex="0" title="Мой профиль, прогресс и настройки" style="cursor:pointer"></span>`,
       async () => {
         await sb.auth.signOut();
         location.reload();
@@ -660,7 +697,7 @@
   /* ключ слова в сохранении — само слово: выученное в одной категории считается выученным во всех */
   const enKey = (g, w) => w[0];
 
-  /* ---------- стили окна прогресса и отступ под нижнюю панель ---------- */
+  /* ---------- стили окна прогресса/настроек и отступ под нижнюю панель ---------- */
   const css2 = document.createElement('style');
   css2.textContent = `
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
@@ -675,9 +712,22 @@
   #prgBox .sub{margin:4px 0 12px;color:var(--soft,#9ca0bd);font-size:13px;font-weight:600}
   #prgBox .bar{height:14px;margin:0;border:2px solid var(--line,#e9e6d8);border-radius:99px;background:var(--card,#1e2240);overflow:hidden}
   #prgBox .bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--blue,#7aa2ff) 0 8px,var(--violet,#a290ff) 8px 16px)}
+  #prgBox .ptabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+  #prgBox .ptabs button{padding:10px 12px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:800 14px var(--sans,system-ui,sans-serif);box-shadow:2px 2px 0 var(--shc,#000);cursor:pointer}
+  #prgBox .ptabs button.on{background:var(--yel,#ffd84d);color:#1b1f3b}
   #prgBox .sel{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
   #prgBox .sel button{padding:7px 12px;border:2px solid var(--line,#e9e6d8);border-radius:99px;background:var(--card,#1e2240);color:var(--ink,#fff);font:700 13px var(--sans,system-ui,sans-serif);box-shadow:2px 2px 0 var(--shc,#000);cursor:pointer}
   #prgBox .sel button.on{background:var(--yel,#ffd84d);color:#1b1f3b}
+  #prgBox .ssec{margin-top:16px}
+  #prgBox .ssec:first-child{margin-top:4px}
+  #prgBox .slbl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;color:var(--soft,#9ca0bd);font:800 11px var(--sans,system-ui,sans-serif);letter-spacing:.07em;text-transform:uppercase}
+  #prgBox .sreset{padding:3px 9px;border:1.5px solid var(--line,#e9e6d8);border-radius:99px;background:var(--card,#1e2240);color:var(--ink,#fff);font:700 11px var(--sans,system-ui,sans-serif);text-transform:none;letter-spacing:0;cursor:pointer}
+  #prgBox .schips{display:flex;flex-wrap:wrap;gap:7px}
+  #prgBox .schips button{padding:7px 12px;border:2px solid var(--line,#e9e6d8);border-radius:99px;background:var(--card,#1e2240);color:var(--ink,#fff);font:700 13px var(--sans,system-ui,sans-serif);cursor:pointer;opacity:.72}
+  #prgBox .schips button.on{background:var(--yel,#ffd84d);color:#1b1f3b;opacity:1;box-shadow:2px 2px 0 var(--shc,#000)}
+  #prgBox .shint{margin:8px 0 0;color:var(--soft,#9ca0bd);font-size:12px;line-height:1.45}
+  #prgBox .smsg{min-height:18px;margin-top:10px;font-size:13px;font-weight:700;color:var(--green,#34d27b)}
+  #prgBox .smsg.err{color:var(--red,#ff5a70)}
   #prgBox h4:first-of-type{margin-top:18px}
   #prgBox .grp{margin-top:18px}
   #prgBox .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-weight:800;font-size:14px}
@@ -685,7 +735,8 @@
   #prgBox .ch{display:flex;flex-wrap:wrap;gap:6px}
   #prgBox .ch span{padding:4px 10px;border:2px dashed var(--soft,#9ca0bd);border-radius:99px;color:var(--soft,#9ca0bd);font-size:13px}
   #prgBox .ch span.ok{border:2px solid var(--green,#34d27b);background:var(--ok-bg,rgba(52,210,123,.14));color:var(--green,#34d27b);font-weight:700}
-  #prgBox .go{display:block;margin-top:14px;padding:12px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--yel,#ffd84d);color:#1b1f3b;text-align:center;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 var(--shc,#000)}
+  #prgBox .go{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:12px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--yel,#ffd84d);color:#1b1f3b;text-align:center;font:800 15px var(--sans,system-ui,sans-serif);text-decoration:none;box-shadow:3px 3px 0 var(--shc,#000);cursor:pointer}
+  #prgBox .go:disabled{opacity:.5}
   #prgBox .pend{margin:12px 0 0;padding:10px 12px;border:2px dashed var(--red,#ff5a70);border-radius:12px;background:var(--no-bg,rgba(255,90,112,.14));font-size:13px;line-height:1.5}`;
   document.head.appendChild(css2);
 
@@ -695,7 +746,7 @@
   #authBar{max-width:calc(100vw - 20px)}
   #authBar .nm{display:inline-block;max-width:150px;margin-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:700}
   #authBar #bProfile{display:inline-flex;align-items:center}
-  #prgBox .pcard{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 12px;border:2px dashed var(--line,#e9e6d8);border-radius:14px;background:var(--card,#1e2240)}
+  #prgBox .pcard{display:flex;align-items:center;gap:12px;margin:10px 0 12px;padding:10px 12px;border:2px dashed var(--line,#e9e6d8);border-radius:14px;background:var(--card,#1e2240)}
   #prgBox .pn{flex:1;min-width:0;display:flex;flex-direction:column}
   #prgBox .pn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
   #prgBox .pn small{color:var(--soft,#9ca0bd);font-size:12px}
@@ -708,7 +759,7 @@
   #pfBox .x{width:34px;height:34px;border:2px solid var(--line,#e9e6d8);border-radius:50%;background:var(--card,#1e2240);color:var(--ink,#fff);font-size:15px;cursor:pointer}
   #pfBox .pv{display:flex;justify-content:center;margin:6px 0 14px}
   #pfBox label{display:block;margin:12px 0 6px;color:var(--soft,#9ca0bd);font:800 11px var(--sans,system-ui,sans-serif);letter-spacing:.07em;text-transform:uppercase}
-  #pfBox #pfNick{width:100%;padding:11px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:600 16px var(--sans,system-ui,sans-serif);outline:none}
+  #pfBox #pfNick{width:100%;box-sizing:border-box;padding:11px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:600 16px var(--sans,system-ui,sans-serif);outline:none}
   #pfBox #pfNick:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
   #pfBox .em,#pfBox .cl,#pfBox .ph{display:flex;flex-wrap:wrap;gap:8px}
   #pfBox .cl{margin-top:10px}#pfBox .ph{margin-top:12px}
@@ -726,30 +777,70 @@
   `;
   document.head.appendChild(css3);
 
-
-  /* ---------- нижняя навигация (в Shadow DOM: стили страниц на неё не влияют) ---------- */
-  const PAGES_ALL = [
-    ['index.html', '🏠', 'Главная'],
-    ['hw.html', '📚', 'ДЗ'],
-    ['journal.html', '📓', 'Журнал'],
-    ['notes.html', '📖', 'Конспекты'],
-    ['base.html', '🗂️', 'База'],
-    ['phonetics.html', '🔤', 'Фонетика'],
-    ['words.html', '🇬🇧', 'Слова'],
-    ['latin.html', '🏛️', 'Латынь'],
-    ['chinese-wang.html', '🀄', 'Ван Ю.'],
-    ['chinese-cibernaya.html', '🈶', 'Циберная'],
-    ['irregular.html', '📐', 'Глаголы']
+  /* ---------- нижняя навигация / колесо быстрого доступа (в Shadow DOM) ---------- */
+  /* [href, иконка, подпись, включена ли по умолчанию] */
+  const PAGES_CATALOG = [
+    ['index.html', '🏠', 'Главная', true],
+    ['hw.html', '📚', 'ДЗ', true],
+    ['journal.html', '📓', 'Журнал', true],
+    ['notes.html', '📖', 'Конспекты', true],
+    ['base.html', '🗂️', 'База', true],
+    ['phonetics.html', '🔤', 'Фонетика', true],
+    ['words.html', '🇬🇧', 'Слова', true],
+    ['latin.html', '🏛️', 'Латынь', true],
+    ['chinese-wang.html', '🀄', 'Ван Ю.', true],
+    ['chinese-cibernaya.html', '🈶', 'Циберная', true],
+    ['irregular.html', '📐', 'Глаголы', true],
+    ['history.html', '🏰', 'История', false],
+    ['tmk.html', '🧠', 'ТМК', false],
+    ['stpoi.html', '🔬', 'СТПОИ', false],
+    ['zachet.html', '📝', 'Зачёт', false],
+    ['zachetshort.html', '⚡', 'Кратко', false]
   ];
-  /* неподтверждённые не видят Конспекты, Базу и Журнал */
-  const PAGES_GUEST = PAGES_ALL.filter(([h]) => h !== 'notes.html' && h !== 'base.html' && h !== 'journal.html');
+
+  function getAvailableCatalog() {
+    return PAGES_CATALOG.filter(([h]) => !window.isGuest || !GUEST_BLOCKED.has(h));
+  }
+
+  function getDefaultNavHrefs(group) {
+    const noZh = NO_ZH_GROUPS.has(group);
+    return getAvailableCatalog()
+      .filter(([h, , , def]) => def && (!noZh || !ZH_HREFS.has(h)))
+      .map(([h]) => h);
+  }
+
+  function getActiveNavPages() {
+    const avail = getAvailableCatalog();
+    const pr = window.userProfile || {};
+    if (Array.isArray(pr.navPages) && pr.navPages.length) {
+      const set = new Set(pr.navPages);
+      const custom = avail.filter(([h]) => set.has(h));
+      if (custom.length) return custom;
+    }
+    const defSet = new Set(getDefaultNavHrefs(pr.group || ''));
+    return avail.filter(([h]) => defSet.has(h));
+  }
+
+  function hasChineseEnabled() {
+    const pr = window.userProfile || {};
+    if (Array.isArray(pr.navPages) && pr.navPages.length) {
+      return pr.navPages.some(h => ZH_HREFS.has(h));
+    }
+    return !NO_ZH_GROUPS.has(pr.group || '');
+  }
+
+  function rebuildNav() {
+    const oldNav = document.getElementById('siteNav');
+    if (oldNav) oldNav.remove();
+    buildNav();
+  }
 
   const NAV_CSS = `
   :host{all:initial}
   /* --- обычная нижняя панель (ПК) --- */
   .wrap{display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg,#14162a);border-top:2px solid var(--line,#e9e6d8);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box}
-  .in{display:flex;align-items:flex-start;gap:4px;width:min(720px,100%)}
-  .wrap a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border:2px solid transparent;border-radius:12px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:10px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+  .in{display:flex;align-items:flex-start;gap:4px;width:min(780px,100%);overflow-x:auto}
+  .wrap a{flex:1 1 0;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border:2px solid transparent;border-radius:12px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:10px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
   .wrap a b{font-size:20px;line-height:1;font-weight:400}
   .wrap a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wrap a.on{background:var(--yel,#ffd84d);color:#1b1f3b;border-color:var(--line,#e9e6d8);box-shadow:2px 2px 0 var(--shc,#000);transform:translateY(-3px)}
@@ -783,7 +874,7 @@
     if (document.getElementById('siteNav')) return;
     let cur = location.pathname.split('/').pop();
     if (!cur) cur = 'index.html';
-    const pages = window.isGuest ? PAGES_GUEST : PAGES_ALL;
+    const pages = getActiveNavPages();
     const mode = getNavMode();
     const isSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
     navModeCur = mode;
@@ -805,316 +896,4 @@
           `<a href="${h}"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`).join('') +
         '</div></div>';
       const wrap = root.querySelector('.wrap');
-      const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('data-theme') === 'light');
-      syncTheme();
-      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    } else {
-      const R = isSmall ? 164 : 178;
-      const rItem = isSmall ? 114 : 124;
-      const iw = isSmall ? 50 : 54;
-      const hub = isSmall ? 120 : 132;
-      const centerAngle = -135;
-      const step = 360 / pages.length;
-      const curIdx = Math.max(0, pages.findIndex(([h]) => h === cur));
-      let rot = centerAngle - curIdx * step;
-
-      const hs = [['position', 'fixed'], ['right', '0'], ['left', 'auto'], ['bottom', '0'], ['top', 'auto'],
-        ['width', R + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
-        ['transform', 'none'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']];
-      hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
-
-      root.innerHTML = `<style>${NAV_CSS}</style>
-        <div class="clip">
-          <div class="wheel" style="--d:${R * 2}px;--r:${rItem}px;--iw:${iw}px;--hub:${hub}px">
-            <div class="ring">
-              ${pages.map(([h, i, t], idx) =>
-                `<a href="${h}" draggable="false" style="--a:${(idx * step).toFixed(2)}deg"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`
-              ).join('')}
-            </div>
-          </div>
-        </div>`;
-
-      const wheel = root.querySelector('.wheel');
-      const ring = root.querySelector('.ring');
-      const setRot = v => { rot = v; ring.style.setProperty('--rot', v.toFixed(2) + 'deg'); };
-      setRot(rot);
-
-      let dragging = false, moved = 0, lastA = 0, lastT = 0, vel = 0, raf = 0, downLink = null;
-      const stopAnim = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
-      const getAngle = e => {
-        const rc = wheel.getBoundingClientRect();
-        return Math.atan2(e.clientY - (rc.top + rc.height / 2), e.clientX - (rc.left + rc.width / 2));
-      };
-      const normDa = da => da > Math.PI ? da - Math.PI * 2 : (da < -Math.PI ? da + Math.PI * 2 : da);
-
-      const spinEnd = () => {
-        stopAnim();
-        const tick = () => {
-          if (Math.abs(vel) > 0.18) {
-            setRot(rot + vel);
-            vel *= 0.92;
-            raf = requestAnimationFrame(tick);
-            return;
-          }
-          const k = Math.round((centerAngle - rot) / step);
-          const target = centerAngle - k * step;
-          if (Math.abs(target - rot) > 0.08) {
-            setRot(rot + (target - rot) * 0.2);
-            raf = requestAnimationFrame(tick);
-          } else {
-            setRot(target);
-            raf = 0;
-          }
-        };
-        raf = requestAnimationFrame(tick);
-      };
-
-      wheel.addEventListener('pointerdown', e => {
-        stopAnim();
-        dragging = true;
-        moved = 0;
-        vel = 0;
-        downLink = e.target.closest('a');
-        lastA = getAngle(e);
-        lastT = performance.now();
-        wheel.classList.add('drag');
-        try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
-      });
-
-      wheel.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        const a = getAngle(e);
-        const now = performance.now();
-        const daDeg = normDa(a - lastA) * (180 / Math.PI);
-        const dt = Math.max(8, now - lastT);
-        moved += Math.abs(daDeg);
-        setRot(rot + daDeg);
-        vel = vel * 0.65 + (daDeg / dt * 16) * 0.35;
-        lastA = a;
-        lastT = now;
-      });
-
-      const finish = e => {
-        if (!dragging) return;
-        dragging = false;
-        wheel.classList.remove('drag');
-        try { wheel.releasePointerCapture(e.pointerId); } catch (err) {}
-        if (moved < 6 && downLink) {
-          const href = downLink.getAttribute('href');
-          if (href && href !== cur) location.href = href;
-        } else {
-          spinEnd();
-        }
-        downLink = null;
-      };
-      wheel.addEventListener('pointerup', finish);
-      wheel.addEventListener('pointercancel', finish);
-
-      wheel.addEventListener('click', e => { if (e.detail !== 0) e.preventDefault(); });
-
-      wheel.addEventListener('wheel', e => {
-        e.preventDefault();
-        stopAnim();
-        setRot(rot + (e.deltaY + e.deltaX) * 0.18);
-      }, { passive: false });
-    }
-
-    document.body.appendChild(host);
-
-    if (!navResizeBound) {
-      navResizeBound = true;
-      const onResize = () => {
-        const next = getNavMode();
-        const nextSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
-        if (next !== navModeCur || nextSmall !== navSmallCur) {
-          const old = document.getElementById('siteNav');
-          if (old) old.remove();
-          buildNav();
-        }
-      };
-      window.addEventListener('resize', onResize);
-      window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
-    }
-  }
-
-  /* ---------- окно прогресса по словам ---------- */
-  async function openProgress(login) {
-    if (document.getElementById('prgBack')) return;
-    const back = document.createElement('div');
-    back.id = 'prgBack';
-    back.innerHTML = '<div id="prgBox"><div class="sub">Загрузка…</div></div>';
-    document.body.appendChild(back);
-    const close = () => back.remove();
-    back.addEventListener('click', e => { if (e.target === back) close(); });
-
-    let learned = new Set(), enLearned = new Set(), chLearned = new Set(), laLearned = new Set(), grLearned = new Set();
-    try {
-      const saved = await window.userData.get('phonetics_learned_words');
-      if (Array.isArray(saved)) learned = new Set(saved);
-    } catch (e) { console.error(e); }
-    try {
-      const saved = await window.userData.get('english_learned_words');
-      if (Array.isArray(saved)) enLearned = new Set(saved);
-    } catch (e) { console.error(e); }
-    try {
-      const saved = await window.userData.get('chinese_learned_words');
-      if (Array.isArray(saved)) chLearned = new Set(saved);
-    } catch (e) { console.error(e); }
-    try {
-      const saved = await window.userData.get('latin_learned_words');
-      if (Array.isArray(saved)) laLearned = new Set(saved);
-    } catch (e) { console.error(e); }
-    try {
-      const saved = await window.userData.get('grammar_irregular_verbs_learned');
-      if (Array.isArray(saved)) grLearned = new Set(saved);
-    } catch (e) { console.error(e); }
-    /* если облако пустое — подтянуть localStorage (в т.ч. для неподтверждённых) */
-    try {
-      if (!learned.size) {
-        const a = JSON.parse(localStorage.getItem('phonetics_learned_words') || '[]');
-        if (Array.isArray(a)) learned = new Set(a);
-      }
-      if (!enLearned.size) {
-        const a = JSON.parse(localStorage.getItem('english_learned_words') || '[]');
-        if (Array.isArray(a)) enLearned = new Set(a);
-      }
-      if (!chLearned.size) {
-        const a = JSON.parse(localStorage.getItem('chinese_learned_words') || '[]');
-        if (Array.isArray(a)) chLearned = new Set(a);
-      }
-      if (!laLearned.size) {
-        const a = JSON.parse(localStorage.getItem('latin_learned_words') || '[]');
-        if (Array.isArray(a)) laLearned = new Set(a);
-      }
-    } catch (e) {}
-    try {
-      if (!grLearned.size) {
-        const a = JSON.parse(localStorage.getItem('grammar_irregular_verbs_learned') || '[]');
-        if (Array.isArray(a)) grLearned = new Set(a);
-      }
-    } catch (e) {}
-    const GR = await loadScriptOnce('irregular-data.js?v=1', 'IRREGULAR_VERBS');
-    const EN = await loadEnWords();
-    const LA = await loadLatWords();
-    const ZH = await loadZhTeachers();
-
-    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-    /* фонетика */
-    const keys = Object.keys(PH_WORDS);
-    const total = keys.reduce((n, k) => n + PH_WORDS[k].length, 0);
-    const done = keys.reduce((n, k) => n + PH_WORDS[k].filter(w => learned.has(w)).length, 0);
-    const pct = total ? Math.round(done / total * 100) : 0;
-
-    const phHtml =
-      `<h4>🔤 Фонетика</h4>
-       <div class="sub">Выучено слов: ${done} из ${total} (${pct}%)</div>
-       <div class="bar"><i style="width:${pct}%"></i></div>` +
-      keys.map(k => {
-        const list = PH_WORDS[k], n = list.filter(w => learned.has(w)).length;
-        return `<div class="grp"><div class="gh"><span>[${esc(k)}]</span><small>${n} / ${list.length}</small></div>
-          <div class="ch">${list.map(w => `<span class="${learned.has(w) ? 'ok' : ''}">${learned.has(w) ? '✓ ' : ''}${esc(w)}</span>`).join('')}</div></div>`;
-      }).join('') +
-      `<a class="go" href="phonetics.html">Открыть карточки</a>`;
-
-    /* устный английский (включая Vocabulary Builder — у него свои независимые ключи) */
-    const enTotal = EN.reduce((n, g) => n + g.words.length, 0);
-    const enDone = EN.reduce((n, g) => n + g.words.filter(w => enLearned.has(enKey(g, w))).length, 0);
-    const enPct = enTotal ? Math.round(enDone / enTotal * 100) : 0;
-
-    const enHtml = enTotal ?
-      `<h4>🇬🇧 Устный английский</h4>
-       <div class="sub">Выучено слов: ${enDone} из ${enTotal} (${enPct}%)</div>
-       <div class="bar"><i style="width:${enPct}%"></i></div>` +
-      EN.map(g => {
-        const n = g.words.filter(w => enLearned.has(enKey(g, w))).length;
-        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
-          <div class="ch">${g.words.map(w => { const ok = enLearned.has(enKey(g, w)); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
-      }).join('') +
-      `<a class="go" href="words.html">Открыть слова</a>` : '';
-
-    /* латынь: лексические минимумы */
-    const laTotal = LA.reduce((n, g) => n + g.words.length, 0);
-    const laDone = LA.reduce((n, g) => n + g.words.filter(w => laLearned.has(w[0])).length, 0);
-    const laPct = laTotal ? Math.round(laDone / laTotal * 100) : 0;
-
-    const laHtml = laTotal ?
-      `<h4>🏛️ Латынь</h4>
-       <div class="sub">Выучено слов: ${laDone} из ${laTotal} (${laPct}%)</div>
-       <div class="bar"><i style="width:${laPct}%"></i></div>` +
-      LA.map(g => {
-        const n = g.words.filter(w => laLearned.has(w[0])).length;
-        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
-          <div class="ch">${g.words.map(w => { const ok = laLearned.has(w[0]); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
-      }).join('') +
-      `<a class="go" href="latin.html">Открыть слова</a>` : '';
-
-    /* грамматика → неправильные глаголы */
-    const grTotal = GR.reduce((n, g) => n + g.words.length, 0);
-    const grDone = GR.reduce((n, g) => n + g.words.filter(w => grLearned.has(w[0])).length, 0);
-    const grPct = grTotal ? Math.round(grDone / grTotal * 100) : 0;
-
-    const grHtml = grTotal ?
-      `<h4>📐 Грамматика</h4>
-       <div class="gh" style="margin-top:10px"><span>Неправильные глаголы</span><small>${grDone} / ${grTotal} (${grPct}%)</small></div>
-       <div class="bar"><i style="width:${grPct}%"></i></div>` +
-      GR.map(g => {
-        const n = g.words.filter(w => grLearned.has(w[0])).length;
-        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
-          <div class="ch">${g.words.map(w => { const ok = grLearned.has(w[0]); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
-      }).join('') +
-      `<a class="go" href="irregular.html">Открыть карточки</a>` : '';
-
-    /* китайский: два преподавателя, слово считается по иероглифу */
-    const zhUniq = groups => { const s = new Set(); groups.forEach(x => x.words.forEach(w => s.add(w[0]))); return [...s]; };
-    const chHtml = ZH.map(([name, groups, href]) => {
-      const all = zhUniq(groups), d = all.filter(w => chLearned.has(w)).length;
-      const p = all.length ? Math.round(d / all.length * 100) : 0;
-      return `<h4>🀄 Китайский · ${esc(name)}</h4>
-        <div class="sub">Выучено слов: ${d} из ${all.length} (${p}%)</div>
-        <div class="bar"><i style="width:${p}%"></i></div>` +
-        groups.map(g => {
-          const n = g.words.filter(w => chLearned.has(w[0])).length;
-          return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
-            <div class="ch">${g.words.map(w => `<span class="${chLearned.has(w[0]) ? 'ok' : ''}">${chLearned.has(w[0]) ? '✓ ' : ''}${esc(w[0])}</span>`).join('')}</div></div>`;
-        }).join('') + `<a class="go" href="${href}">Открыть карточки</a>`;
-    }).join('');
-
-    /* выбор предмета: запоминаем в браузере */
-    const SUBJ = [['all', 'Все'], ['en', '🇬🇧 Английский'], ['la', '🏛️ Латынь'], ['ph', '🔤 Фонетика'], ['ch', '🀄 Китайский'], ['gr', '📐 Грамматика']];
-    const BLOCK = { en: enHtml, la: laHtml, ph: phHtml, ch: chHtml, gr: grHtml };
-    let subj = 'all';
-    try { subj = localStorage.getItem('prg_subject') || 'all'; } catch (e) {}
-    if (!BLOCK[subj]) subj = 'all';
-    const paint = () => {
-      back.querySelector('#prgBox').innerHTML =
-        `<div class="top"><h3>📊 Прогресс: ${esc((window.userProfile && window.userProfile.nick) || login || 'гость')}</h3><button class="x" aria-label="Закрыть">✕</button></div>` +
-        (window.authUser ? `<div class="pcard">${avatarHtml(window.userProfile, 46, (login || '?').charAt(0).toUpperCase())}<div class="pn"><b>${esc((window.userProfile && window.userProfile.nick) || login)}</b><small>логин: ${esc(login)}</small></div><button type="button" class="pedit">✏️ Изменить</button></div>` : '') +
-        `<div class="sel">${SUBJ.map(([k, t]) => `<button data-k="${k}" class="${subj === k ? 'on' : ''}">${t}</button>`).join('')}</div>` +
-        (subj === 'all' ? enHtml + laHtml + phHtml + chHtml + grHtml : BLOCK[subj] || '<div class="sub">Нет данных</div>');
-      back.querySelector('.x').onclick = close;
-      const pe = back.querySelector('.pedit');
-      if (pe) pe.onclick = () => openProfileEditor(login, paint);
-      back.querySelectorAll('.sel button').forEach(b => b.onclick = () => {
-        subj = b.dataset.k;
-        try { localStorage.setItem('prg_subject', subj); } catch (e) {}
-        paint();
-      });
-    };
-    paint();
-  }
-
-  /* init + nav после готовности */
-  async function boot() {
-    if (document.body) {
-      await init();
-      buildNav();
-    } else {
-      document.addEventListener('DOMContentLoaded', async () => {
-        await init();
-        buildNav();
-      });
-    }
-  }
-  boot();
-})();
+      const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('
