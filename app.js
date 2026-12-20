@@ -359,16 +359,22 @@
   css.textContent = `
   #authGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;color:var(--ink,#1b1f3b);font:15px var(--sans,system-ui,sans-serif);
     background-color:var(--bg,#14162a);background-image:linear-gradient(var(--grid,#1f2345) 1px,transparent 1px),linear-gradient(90deg,var(--grid,#1f2345) 1px,transparent 1px);background-size:24px 24px}
-  #authGate form{position:relative;width:min(360px,100%);display:grid;gap:12px;padding:26px 22px;background:var(--card,#1e2240);border:2px solid var(--line,#e9e6d8);border-radius:16px;box-shadow:5px 5px 0 var(--shc,#000)}
-  #authGate h2{margin:0 0 4px;font:italic 800 26px var(--serif,Georgia,serif)}
-  #authGate input,#authGate select{width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--bg,#14162a);color:var(--ink,#fff);font:600 15px var(--sans,system-ui,sans-serif);outline:none}
-  #authGate input:focus,#authGate select:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
+  #authGate [hidden]{display:none!important}
+  #authGate form{position:relative;width:min(380px,100%);display:grid;gap:11px;padding:24px 20px;background:var(--card,#1e2240);border:2px solid var(--line,#e9e6d8);border-radius:16px;box-shadow:5px 5px 0 var(--shc,#000)}
+  #authGate h2{margin:0 0 2px;font:italic 800 26px var(--serif,Georgia,serif)}
+  #authGate input{width:100%;box-sizing:border-box;padding:11px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--bg,#14162a);color:var(--ink,#fff);font:600 15px var(--sans,system-ui,sans-serif);outline:none}
+  #authGate input:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
   #authGate button{padding:12px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--yel,#ffd84d);color:#1b1f3b;font:800 15px var(--sans,system-ui,sans-serif);box-shadow:3px 3px 0 var(--shc,#000);cursor:pointer}
   #authGate button:active{transform:translate(3px,3px);box-shadow:none}
   #authGate button:disabled{opacity:.6}
   #authGate .atabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #authGate .atabs button{padding:9px;background:var(--card,#1e2240);color:var(--ink,#fff);box-shadow:2px 2px 0 var(--shc,#000);font-size:14px}
   #authGate .atabs button.on{background:var(--yel,#ffd84d);color:#1b1f3b}
+  #authGate .agbox{display:grid;gap:7px}
+  #authGate .aglbl{color:var(--soft,#9ca0bd);font:800 11px var(--sans,system-ui,sans-serif);letter-spacing:.07em;text-transform:uppercase}
+  #authGate .agchips{display:flex;flex-wrap:wrap;gap:6px}
+  #authGate .agchips button{padding:7px 11px;border-radius:99px;background:var(--bg,#14162a);color:var(--ink,#fff);font:700 12.5px var(--sans,system-ui,sans-serif);box-shadow:2px 2px 0 var(--shc,#000)}
+  #authGate .agchips button.on{background:var(--yel,#ffd84d);color:#1b1f3b}
   #authGate .ahint{margin:0;color:var(--soft,#9ca0bd);font-size:12.5px;line-height:1.45}
   #authErr{min-height:16px;color:var(--red,#ff5a70);font-size:13px;font-weight:700}
   #authErr.ok{color:var(--green,#34d27b)}
@@ -436,12 +442,15 @@
 
   function openProfileEditor(login, done) {
     const cur = window.userProfile || {};
+    const curGroup = typeof cur.group === 'string' ? cur.group.trim() : '';
+    const isOtherInit = !!curGroup && !GROUPS.includes(curGroup);
     const st = {
       nick: cur.nick || '',
       emoji: cur.emoji || '',
       color: cur.color || AV_COLORS[0],
       photo: cur.photo || '',
-      group: GROUPS.includes(cur.group) ? cur.group : ''
+      group: curGroup,
+      otherGroup: isOtherInit
     };
     const back = document.createElement('div');
     back.id = 'pfBack';
@@ -451,7 +460,11 @@
       <label for="pfNick">Никнейм</label>
       <input id="pfNick" maxlength="20" autocomplete="off" placeholder="Логин для входа: ${escH(login)}">
       <label>Группа</label>
-      <div class="th">${GROUPS.map(g => `<button type="button" data-g="${escH(g)}">${escH(g)}</button>`).join('')}</div>
+      <div class="th">
+        ${GROUPS.map(g => `<button type="button" data-g="${escH(g)}">${escH(g)}</button>`).join('')}
+        <button type="button" data-g="__other__">Другая…</button>
+      </div>
+      <input id="pfGroupCustom" maxlength="30" autocomplete="off" placeholder="Введите название группы" hidden>
       <label>Аватарка</label>
       <div class="em">${AV_EMOJI.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>
       <div class="cl">${AV_COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Цвет"></button>`).join('')}</div>
@@ -467,15 +480,32 @@
     back.addEventListener('click', e => { if (e.target === back) close(); });
     $('.x').onclick = close;
     $('#pfNick').value = st.nick;
+    if (st.otherGroup) $('#pfGroupCustom').value = st.group;
 
     const sync = () => {
       $('.pv').innerHTML = avatarHtml(st, 88, (st.nick || login).charAt(0).toUpperCase());
       back.querySelectorAll('.em button').forEach(b => b.classList.toggle('on', !st.photo && b.dataset.e === st.emoji));
       back.querySelectorAll('.cl button').forEach(b => b.classList.toggle('on', b.dataset.c === st.color));
-      back.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === st.group));
+      back.querySelectorAll('[data-g]').forEach(b => {
+        const isOn = b.dataset.g === '__other__' ? st.otherGroup : (!st.otherGroup && b.dataset.g === st.group);
+        b.classList.toggle('on', isOn);
+      });
+      $('#pfGroupCustom').hidden = !st.otherGroup;
       $('#pfDel').style.display = st.photo ? '' : 'none';
     };
-    back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { st.group = b.dataset.g; sync(); });
+    back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+      if (b.dataset.g === '__other__') {
+        st.otherGroup = true;
+        st.group = $('#pfGroupCustom').value.trim();
+        sync();
+        $('#pfGroupCustom').focus();
+      } else {
+        st.otherGroup = false;
+        st.group = b.dataset.g;
+        sync();
+      }
+    });
+    $('#pfGroupCustom').oninput = e => { st.group = e.target.value; };
     back.querySelectorAll('.em button').forEach(b => b.onclick = () => { st.emoji = b.dataset.e; st.photo = ''; sync(); });
     back.querySelectorAll('.cl button').forEach(b => b.onclick = () => { st.color = b.dataset.c; sync(); });
     $('#pfDel').onclick = () => { st.photo = ''; sync(); };
@@ -514,11 +544,14 @@
         btn.disabled = false;
       }
     };
-    $('#pfSave').onclick = () => save({
-      nick: st.nick.replace(/\s+/g, ' ').trim().slice(0, 20),
-      emoji: st.emoji, color: st.color, photo: st.photo,
-      group: st.group
-    });
+    $('#pfSave').onclick = () => {
+      const grp = st.group.replace(/\s+/g, ' ').trim().slice(0, 30);
+      save({
+        nick: st.nick.replace(/\s+/g, ' ').trim().slice(0, 20),
+        emoji: st.emoji, color: st.color, photo: st.photo,
+        group: grp
+      });
+    };
     $('#pfClear').onclick = () => save({ nick: '', emoji: '', color: '', photo: '' });
     sync();
     setTimeout(() => $('#pfNick').focus(), 50);
@@ -532,10 +565,14 @@
     g.innerHTML = `<form novalidate><h2>🎓 Портал ФЛ1</h2>
       <div class="atabs"><button type="button" data-m="in" class="on">Вход</button><button type="button" data-m="up">Регистрация</button></div>
       <input id="aName" class="up" placeholder="Фамилия и имя" autocomplete="name" hidden>
-      <select id="aGroup" class="up" hidden>
-        <option value="">Выберите группу</option>
-        ${GROUPS.map(gr => `<option value="${escH(gr)}">${escH(gr)}</option>`).join('')}
-      </select>
+      <div class="agbox up" hidden>
+        <div class="aglbl">Ваша группа</div>
+        <div class="agchips" id="aGroupChips">
+          ${GROUPS.map(gr => `<button type="button" data-g="${escH(gr)}">${escH(gr)}</button>`).join('')}
+          <button type="button" data-g="__other__">Другая…</button>
+        </div>
+        <input id="aGroupCustom" placeholder="Введите группу, напр. ФЛ1-..." maxlength="30" autocomplete="off" hidden>
+      </div>
       <input id="aLogin" placeholder="Логин" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
       <input id="aPass" type="password" placeholder="Пароль" autocomplete="current-password">
       <input id="aPass2" class="up" type="password" placeholder="Повторите пароль" autocomplete="new-password" hidden>
@@ -545,15 +582,35 @@
     document.body.appendChild(g);
     const $ = s => g.querySelector(s);
     let mode = 'in';
+    let selGroup = '';
+    let otherGroup = false;
     const err = (t, ok) => { const e = $('#authErr'); e.textContent = t || ''; e.className = ok ? 'ok' : ''; };
+
+    g.querySelectorAll('#aGroupChips button').forEach(b => b.onclick = () => {
+      g.querySelectorAll('#aGroupChips button').forEach(x => x.classList.toggle('on', x === b));
+      if (b.dataset.g === '__other__') {
+        otherGroup = true;
+        selGroup = '';
+        $('#aGroupCustom').hidden = false;
+        $('#aGroupCustom').focus();
+      } else {
+        otherGroup = false;
+        selGroup = b.dataset.g;
+        $('#aGroupCustom').hidden = true;
+      }
+      err('');
+    });
+
     g.querySelectorAll('.atabs button').forEach(b => b.onclick = () => {
       mode = b.dataset.m;
       g.querySelectorAll('.atabs button').forEach(x => x.classList.toggle('on', x === b));
       g.querySelectorAll('.up').forEach(el => (el.hidden = mode !== 'up'));
+      $('#aGroupCustom').hidden = mode !== 'up' || !otherGroup;
       $('#aPass').autocomplete = mode === 'up' ? 'new-password' : 'current-password';
       $('#aSubmit').textContent = mode === 'up' ? 'Зарегистрироваться' : 'Войти';
       err('');
     });
+
     g.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       err('');
@@ -568,9 +625,11 @@
         if (error) return err('Неверный логин или пароль');
       } else {
         const name = $('#aName').value.replace(/\s+/g, ' ').trim();
-        const group = $('#aGroup').value;
+        const group = otherGroup
+          ? $('#aGroupCustom').value.replace(/\s+/g, ' ').trim().slice(0, 30)
+          : selGroup;
         if (name.length < 3) return err('Введите фамилию и имя');
-        if (!GROUPS.includes(group)) return err('Выберите вашу группу');
+        if (group.length < 2) return err('Выберите или введите вашу группу');
         if (!/^[a-z0-9._-]{3,20}$/.test(login)) return err('Логин: 3–20 символов, латиница, цифры, . _ -');
         if (pass.length < 6) return err('Пароль — минимум 6 символов');
         if (pass !== $('#aPass2').value) return err('Пароли не совпадают');
@@ -633,8 +692,8 @@
     }
 
     try { window.userProfile = (await window.userData.get('profile')) || {}; } catch (e) { window.userProfile = {}; }
-    if (!window.userProfile.group && session.user.user_metadata && GROUPS.includes(session.user.user_metadata.group)) {
-      window.userProfile.group = session.user.user_metadata.group;
+    if (!window.userProfile.group && session.user.user_metadata && typeof session.user.user_metadata.group === 'string' && session.user.user_metadata.group.trim()) {
+      window.userProfile.group = session.user.user_metadata.group.trim();
     }
     window.userGroup = window.userProfile.group || '';
 
@@ -725,6 +784,8 @@
   #prgBox .schips{display:flex;flex-wrap:wrap;gap:7px}
   #prgBox .schips button{padding:7px 12px;border:2px solid var(--line,#e9e6d8);border-radius:99px;background:var(--card,#1e2240);color:var(--ink,#fff);font:700 13px var(--sans,system-ui,sans-serif);cursor:pointer;opacity:.72}
   #prgBox .schips button.on{background:var(--yel,#ffd84d);color:#1b1f3b;opacity:1;box-shadow:2px 2px 0 var(--shc,#000)}
+  #prgBox .sinput{width:100%;box-sizing:border-box;margin-top:8px;padding:10px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:600 15px var(--sans,system-ui,sans-serif);outline:none}
+  #prgBox .sinput:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
   #prgBox .shint{margin:8px 0 0;color:var(--soft,#9ca0bd);font-size:12px;line-height:1.45}
   #prgBox .smsg{min-height:18px;margin-top:10px;font-size:13px;font-weight:700;color:var(--green,#34d27b)}
   #prgBox .smsg.err{color:var(--red,#ff5a70)}
@@ -759,8 +820,9 @@
   #pfBox .x{width:34px;height:34px;border:2px solid var(--line,#e9e6d8);border-radius:50%;background:var(--card,#1e2240);color:var(--ink,#fff);font-size:15px;cursor:pointer}
   #pfBox .pv{display:flex;justify-content:center;margin:6px 0 14px}
   #pfBox label{display:block;margin:12px 0 6px;color:var(--soft,#9ca0bd);font:800 11px var(--sans,system-ui,sans-serif);letter-spacing:.07em;text-transform:uppercase}
-  #pfBox #pfNick{width:100%;box-sizing:border-box;padding:11px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:600 16px var(--sans,system-ui,sans-serif);outline:none}
-  #pfBox #pfNick:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
+  #pfBox #pfNick,#pfBox #pfGroupCustom{width:100%;box-sizing:border-box;padding:11px 13px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);color:var(--ink,#fff);font:600 16px var(--sans,system-ui,sans-serif);outline:none}
+  #pfBox #pfGroupCustom{margin-top:8px}
+  #pfBox #pfNick:focus,#pfBox #pfGroupCustom:focus{box-shadow:3px 3px 0 var(--yel,#ffd84d)}
   #pfBox .em,#pfBox .cl,#pfBox .ph{display:flex;flex-wrap:wrap;gap:8px}
   #pfBox .cl{margin-top:10px}#pfBox .ph{margin-top:12px}
   #pfBox .em button{width:44px;height:44px;border:2px solid var(--line,#e9e6d8);border-radius:12px;background:var(--card,#1e2240);font-size:22px;cursor:pointer}
@@ -1176,10 +1238,11 @@
     /* черновик настроек (группа + выбранные страницы панели быстрого доступа) */
     const initSetDraft = () => {
       const pr = window.userProfile || {};
-      const group = GROUPS.includes(pr.group) ? pr.group : '';
+      const group = typeof pr.group === 'string' ? pr.group.trim() : '';
+      const otherGroup = !!group && !GROUPS.includes(group);
       const custom = Array.isArray(pr.navPages) && pr.navPages.length;
       const active = custom ? pr.navPages.slice() : getDefaultNavHrefs(group);
-      return { group, pages: new Set(active), isCustom: custom, msg: '', err: false };
+      return { group, otherGroup, pages: new Set(active), isCustom: custom, msg: '', err: false };
     };
     let setDraft = initSetDraft();
 
@@ -1213,9 +1276,13 @@
         bodyHtml = `
           <div class="ssec">
             <div class="slbl"><span>Группа</span></div>
-            <div class="schips" id="sGroups">${GROUPS.map(g =>
-              `<button type="button" data-g="${esc(g)}" class="${setDraft.group === g ? 'on' : ''}">${esc(g)}</button>`
-            ).join('')}</div>
+            <div class="schips" id="sGroups">
+              ${GROUPS.map(g =>
+                `<button type="button" data-g="${esc(g)}" class="${!setDraft.otherGroup && setDraft.group === g ? 'on' : ''}">${esc(g)}</button>`
+              ).join('')}
+              <button type="button" data-g="__other__" class="${setDraft.otherGroup ? 'on' : ''}">Другая…</button>
+            </div>
+            <input id="sGroupCustom" class="sinput" maxlength="30" autocomplete="off" placeholder="Введите название группы" value="${esc(setDraft.otherGroup ? setDraft.group : '')}"${setDraft.otherGroup ? '' : ' hidden'}>
             <p class="shint">Для ФЛ1-ПС-12 и ФЛ1-ПС-13 китайский выключен по умолчанию, но его можно добавить ниже.</p>
           </div>
           <div class="ssec">
@@ -1260,14 +1327,27 @@
         });
       } else {
         back.querySelectorAll('#sGroups button').forEach(b => b.onclick = () => {
-          setDraft.group = b.dataset.g;
-          if (!setDraft.isCustom) {
-            setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group));
+          if (b.dataset.g === '__other__') {
+            setDraft.otherGroup = true;
+            if (GROUPS.includes(setDraft.group)) setDraft.group = '';
+            setDraft.msg = '';
+            setDraft.err = false;
+            paint();
+            const inp = back.querySelector('#sGroupCustom');
+            if (inp) inp.focus();
+          } else {
+            setDraft.otherGroup = false;
+            setDraft.group = b.dataset.g;
+            if (!setDraft.isCustom) {
+              setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group));
+            }
+            setDraft.msg = '';
+            setDraft.err = false;
+            paint();
           }
-          setDraft.msg = '';
-          setDraft.err = false;
-          paint();
         });
+        const gc = back.querySelector('#sGroupCustom');
+        if (gc) gc.oninput = e => { setDraft.group = e.target.value; };
         back.querySelectorAll('#sThemes button').forEach(b => b.onclick = () => {
           applyTheme(b.dataset.t);
           paint();
@@ -1293,20 +1373,28 @@
         const rBtn = back.querySelector('#sReset');
         if (rBtn) rBtn.onclick = () => {
           setDraft.isCustom = false;
-          setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group));
+          setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group.trim()));
           setDraft.msg = '';
           setDraft.err = false;
           paint();
         };
         const sBtn = back.querySelector('#sSave');
         if (sBtn) sBtn.onclick = async () => {
+          const grp = setDraft.group.replace(/\s+/g, ' ').trim().slice(0, 30);
+          if (setDraft.otherGroup && grp.length < 2) {
+            setDraft.msg = 'Введите название группы';
+            setDraft.err = true;
+            paint();
+            return;
+          }
           sBtn.disabled = true;
           const ordered = getAvailableCatalog().map(([h]) => h).filter(h => setDraft.pages.has(h));
           try {
             await saveProfilePatch({
-              group: setDraft.group,
+              group: grp,
               navPages: setDraft.isCustom ? ordered : null
             });
+            setDraft.group = grp;
             setDraft.msg = '✓ Настройки сохранены';
             setDraft.err = false;
           } catch (e) {
