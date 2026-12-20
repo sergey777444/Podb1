@@ -8,6 +8,7 @@
 .chips.cat .chip{padding:7px 12px}
 .form-control{margin-top:14px}
 .deck{height:340px}
+.deck.empty{height:auto!important}
 .hint{text-align:center;margin:14px 0 4px}
 .note{min-height:16px;margin-top:8px;text-align:center;color:var(--soft);font-size:12px}
 .deck .big.zh{font:700 clamp(44px,15vw,80px)/1.1 "Noto Serif SC","Songti SC",Georgia,serif;color:var(--blue);word-break:break-word}
@@ -23,6 +24,29 @@
 .sg svg{display:block}
 .sgerr{padding:8px;color:var(--soft);font:13px var(--sans)}
 
+/* японские чтения (кандзи) */
+.jpbox{display:none;margin:10px 4px;padding:10px 12px;border:2px dashed var(--line);border-radius:14px;background:var(--card);text-align:left}
+.jp-head{margin-bottom:8px;color:var(--soft);font:700 12px var(--sans);text-align:center}
+.jp-item{padding:7px 0;border-top:1px dashed var(--line)}
+.jp-item:first-of-type{border-top:0;padding-top:2px}
+.jp-item:last-of-type{padding-bottom:2px}
+.jp-row{display:flex;align-items:center;gap:10px}
+.jp-k{flex:0 0 auto;min-width:36px;text-align:center;font:700 26px/1.1 "Noto Serif SC","Songti SC",Georgia,serif;color:var(--ink)}
+.jp-k small{display:block;margin-top:2px;font:700 11px var(--sans);color:var(--soft)}
+.jp-info{flex:1;min-width:0}
+.jp-rd{display:flex;flex-wrap:wrap;gap:4px 8px;font:600 13px/1.35 var(--sans);color:var(--ink)}
+.jp-rd b{display:inline-block;margin-right:3px;padding:0 4px;border-radius:4px;background:var(--bg);border:1px solid var(--line);color:var(--soft);font:800 9.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.jp-ru{margin-top:2px;color:var(--soft);font:600 12.5px/1.35 var(--sans)}
+.jp-arr{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--soft);opacity:.6;font-size:13px;cursor:pointer;transition:transform .18s,opacity .18s,background .18s}
+.jp-arr:hover{opacity:1;background:var(--bg)}
+.jp-item.open .jp-arr{transform:rotate(90deg);opacity:1}
+.jp-ex{display:none;margin:6px 0 2px 46px;padding:6px 10px;border-left:2px solid var(--line);border-radius:0 8px 8px 0;background:var(--bg);font:12.5px/1.55 var(--sans)}
+.jp-item.open .jp-ex{display:block}
+.jp-ex-row{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:2px 0}
+.jp-ex-w{font:700 15px "Noto Serif SC","Songti SC",Georgia,serif;color:var(--ink)}
+.jp-ex-r{color:var(--blue);font-weight:700}
+.jp-ex-t{color:var(--soft)}
+
 /* ввод пиньиня на карточках */
 .pyform{display:flex;gap:8px;margin:12px 4px 6px}
 .pyform input{flex:1;min-width:0;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--shc);outline:none;font:600 16px var(--sans)}
@@ -37,7 +61,7 @@
 .group{margin-bottom:22px}
 .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 4px 10px}
 .gh h2{font:italic 800 16px var(--serif)}.gh small{color:var(--soft);font-weight:700;white-space:nowrap}
-.w{display:flex;gap:12px;align-items:center;margin-bottom:8px;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;user-select:none}
+.w{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;user-select:none}
 .w:active{transform:translate(2px,2px)}
 .w.ok{background:var(--ok-bg);border-color:var(--green)}
 .chk{flex:0 0 26px;height:26px;display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;color:transparent;font-size:14px;font-weight:800}
@@ -45,6 +69,9 @@
 .w .hz{flex:0 0 auto;min-width:48px;font:700 26px/1.1 "Noto Serif SC","Songti SC",Georgia,serif;word-break:keep-all}
 .w .py{font:700 15px var(--sans)}
 .w .ru2{margin-top:1px;color:var(--soft);font-size:13px;font-weight:600}
+.jp-mini{flex:1 0 100%;margin-top:2px;padding-top:6px;border-top:1px dashed var(--line);cursor:default}
+.jp-mini .jp-k{min-width:28px;font-size:20px}
+.jp-mini .jp-ex{margin-left:38px}
 
 /* тест */
 #tSetup[hidden],#tRun[hidden],#tRes[hidden]{display:none}
@@ -99,3 +126,7 @@
 .q{border-bottom-left-radius:2px;box-shadow:3px 3px 0 var(--shc)}
 .a{margin-left:auto;border-color:var(--blue);border-bottom-right-radius:2px;box-shadow:3px 3px 0 var(--blue-s)}
 .q .h,.a .h{font:22px "Noto Serif SC","Songti SC",Georgia,serif}.q .p,.a .p{font:600 15px var(--sans)}.q .r,.a .r{font:14px var(--sans);color:var(--soft)}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  #jpBox{grid-column:1}
+}
