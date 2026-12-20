@@ -2,6 +2,7 @@
   const CFG = window.ZH_CFG || {};
   const KEY = CFG.key || 'chinese_learned_words';   /* общий ключ: прогресс у двух страниц единый и совпадает со старой страницей */
   const SKEY = 'zh_stroke_order';
+  const JKEY = 'zh_jp_kanji';
   const GROUPS = window.ZH_WORDS || [];
   const ALL = GROUPS.flatMap(g => g.words.map(w => ({ h: w[0], p: w[1], r: w[2], g: g.id, gt: g.title, k: w[0] })));
   const $ = s => document.querySelector(s);
@@ -19,8 +20,9 @@
   document.querySelectorAll('[data-p]').forEach(e => { e.innerHTML = col(e.getAttribute('data-p')); });
 
   let learned = new Set(), fGroup = 'all', fStatus = 'all', fQuery = '', dir = 'zh';
-  let queue = [], hist = [], busy = false, strokeOn = false, sKey = '';
+  let queue = [], hist = [], busy = false, strokeOn = false, sKey = '', jpOn = false, jKey = '';
   try { strokeOn = localStorage.getItem(SKEY) === '1'; } catch (e) {}
+  try { jpOn = localStorage.getItem(JKEY) === '1'; } catch (e) {}
 
   const uniq = a => { const s = new Set(); return a.filter(x => s.has(x.k) ? false : (s.add(x.k), true)); };
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -60,7 +62,8 @@
       .concat(GROUPS.map(g => `<button class="chip${fGroup === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.short)}</button>`)).join('');
     $('#dirChips').innerHTML = [['zh', '汉字 → RU'], ['ru', 'RU → 汉字']]
       .map(([k, t]) => `<button class="chip${dir === k ? ' on' : ''}" data-d="${k}">${t}</button>`).join('')
-      + `<button class="chip${strokeOn ? ' on' : ''}" data-o="stroke">✍️ Порядок черт</button>`;
+      + `<button class="chip${strokeOn ? ' on' : ''}" data-o="stroke">✍️ Порядок черт</button>`
+      + `<button class="chip${jpOn ? ' on' : ''}" data-o="jp">🇯🇵 Японский</button>`;
   }
 
   /* ---------- карточки ---------- */
@@ -78,21 +81,21 @@
   }
   function resetInput() { const i = $('#pyIn'); i.value = ''; i.className = ''; $('#pyRes').textContent = ''; $('#pyRes').className = 'pyres'; busy = false; }
   function renderDeck() {
-    header(); resetInput(); sKey = '';
+    header(); resetInput(); sKey = ''; jKey = '';
     const d = $('#deck'); d.innerHTML = '';
     const total = uniq(ALL.filter(inGroup)).length;
     $('#pyForm').style.display = queue.length ? 'flex' : 'none';
+    d.classList.toggle('empty', !queue.length);
     if (!queue.length) {
-      d.style.height = 'auto'; strokes();
+      strokes(); renderJp();
       d.innerHTML = `<div class="done"><h3>${total ? 'Все слова выучены 🎉' : 'Здесь пока нет слов'}</h3><div class="tip">${total ? total + ' карточек пройдено' : ''}</div>${total ? '<button id="again">Начать заново</button>' : ''}</div>`;
       const b = $('#again');
       if (b) b.onclick = () => { ALL.filter(inGroup).forEach(x => learned.delete(x.k)); persist(); start(); renderList(); };
       return;
     }
-    d.style.height = '340px';
     [2, 1, 0].forEach(n => { if (queue[n]) d.appendChild(mk(queue[n], n === 0 ? 'top' : n === 1 ? 'under' : 'under2')); });
     bind(d.querySelector('.top'));
-    strokes();
+    strokes(); renderJp();
   }
   function bind(c) {
     let x0 = 0, dx = 0, drag = false, moved = false;
@@ -102,7 +105,7 @@
       c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
       sR.style.opacity = Math.max(0, Math.min(1, dx / 90)); sL.style.opacity = Math.max(0, Math.min(1, -dx / 90)); };
     c.onpointerup = () => { if (!drag) return; drag = false;
-      if (!moved) { c.classList.toggle('flip'); c.style.transform = ''; strokes(); return; }
+      if (!moved) { c.classList.toggle('flip'); c.style.transform = ''; strokes(); renderJp(); return; }
       if (Math.abs(dx) > 90) go(dx > 0, c);
       else { c.style.transition = 'transform .25s'; c.style.transform = ''; sR.style.opacity = sL.style.opacity = 0; }
       dx = 0; };
@@ -128,7 +131,7 @@
     if ($('#c').classList.contains('on') && !/INPUT/.test(document.activeElement.tagName)) {
       if (e.key === 'ArrowRight') go(true);
       else if (e.key === 'ArrowLeft') go(false);
-      else if (e.key === ' ') { e.preventDefault(); const c = $('.card.top'); if (c) { c.classList.toggle('flip'); strokes(); } }
+      else if (e.key === ' ') { e.preventDefault(); const c = $('.card.top'); if (c) { c.classList.toggle('flip'); strokes(); renderJp(); } }
     }
   });
 
@@ -161,10 +164,69 @@
       } catch (e) { console.error(e); el.innerHTML = '<div class="sgerr">' + esc(ch) + '</div>'; }
     });
   }
-  new MutationObserver(strokes).observe($('#deck'), { attributes: true, attributeFilter: ['class'], subtree: true });
+
+  /* ---------- японские чтения (кандзи) ---------- */
+  function jpChars(h) {
+    const map = window.ZH_JP || {}, out = [];
+    Array.from(h).forEach(c => {
+      if (map[c] && out.indexOf(c) < 0) out.push(c);
+    });
+    return out;
+  }
+  function jpItemsHtml(chars) {
+    const map = window.ZH_JP || {};
+    return chars.map(ch => {
+      const [on, kun, ru, ex, alt] = map[ch];
+      const rd = (on ? `<span><b>он</b>${esc(on)}</span>` : '') + (kun ? `<span><b>кун</b>${esc(kun)}</span>` : '');
+      const hasEx = Array.isArray(ex) && ex.length > 0;
+      const exHtml = hasEx
+        ? `<div class="jp-ex">${ex.map(([w, r, t]) =>
+            `<div class="jp-ex-row"><span class="jp-ex-w">${esc(w)}</span><span class="jp-ex-r">${esc(r)}</span><span class="jp-ex-t">— ${esc(t)}</span></div>`
+          ).join('')}</div>`
+        : '';
+      return `<div class="jp-item"><div class="jp-row">` +
+        `<div class="jp-k">${esc(ch)}${alt ? `<small>→${esc(alt)}</small>` : ''}</div>` +
+        `<div class="jp-info"><div class="jp-rd">${rd}</div><div class="jp-ru">${esc(ru)}</div></div>` +
+        (hasEx ? `<button type="button" class="jp-arr" aria-expanded="false" title="Другие чтения в сочетаниях">▸</button>` : '') +
+        `</div>${exHtml}</div>`;
+    }).join('');
+  }
+  function renderJp() {
+    const box = $('#jpBox'); if (!box) return;
+    const hide = () => { box.style.display = 'none'; box.innerHTML = ''; };
+    if (!jpOn || !queue.length) { jKey = ''; hide(); return; }
+    const top = $('.card.top'), x = queue[0];
+    const vis = dir === 'zh' || (top && top.classList.contains('flip'));
+    const key = x.h + '|' + dir + '|' + vis;
+    if (key === jKey) return;
+    jKey = key;
+    if (!vis) { hide(); return; }
+    const chars = jpChars(x.h);
+    if (!chars.length) { hide(); return; }
+    box.style.display = 'block';
+    box.innerHTML = `<div class="jp-head">🇯🇵 В японском · ▸ другие чтения</div>` + jpItemsHtml(chars);
+  }
+  function toggleJp() {
+    jpOn = !jpOn;
+    try { localStorage.setItem(JKEY, jpOn ? '1' : '0'); } catch (x) {}
+    jKey = ''; header(); renderJp(); renderList();
+  }
+  function onJpClick(e) {
+    const btn = e.target.closest('.jp-arr');
+    if (!btn) return false;
+    const item = btn.closest('.jp-item');
+    const open = item.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+    return true;
+  }
+  const jpBoxEl = $('#jpBox');
+  if (jpBoxEl) jpBoxEl.addEventListener('click', onJpClick);
+
+  new MutationObserver(() => { strokes(); renderJp(); })
+    .observe($('#deck'), { attributes: true, attributeFilter: ['class'], subtree: true });
 
   /* ---------- проверка пиньиня ---------- */
-  const plain = s => String(s).toLowerCase().replace(/u:/g, 'v').replace(/[ǖǘǚǜü]/g, 'v').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  const plain = s => String(s).toLowerCase().replace(/u:/g, 'u').replace(/[ǖǘǚǜüv]/g, 'u').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
   function toneSeq(s) {
     s = String(s).toLowerCase();
     const digits = s.replace(/[^1-5]/g, '');
@@ -206,13 +268,15 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.d) { dir = b.dataset.d; start(); }
     else if (b.dataset.o === 'stroke') { strokeOn = !strokeOn; try { localStorage.setItem(SKEY, strokeOn ? '1' : '0'); } catch (x) {} sKey = ''; header(); strokes(); }
+    else if (b.dataset.o === 'jp') toggleJp();
   });
 
   /* ---------- список ---------- */
   function renderList() {
     header();
     $('#stChips').innerHTML = [['all', 'Все'], ['new', '⏳ Не выучено'], ['done', '✅ Выучено']]
-      .map(([k, t]) => `<button class="chip${fStatus === k ? ' on' : ''}" data-s="${k}">${t}</button>`).join('');
+      .map(([k, t]) => `<button class="chip${fStatus === k ? ' on' : ''}" data-s="${k}">${t}</button>`).join('')
+      + `<button class="chip${jpOn ? ' on' : ''}" data-o="jp">🇯🇵 Японский</button>`;
     const q = fQuery.trim().toLowerCase(); let out = '';
     GROUPS.forEach(g => {
       if (fGroup !== 'all' && g.id !== fGroup) return;
@@ -225,15 +289,29 @@
       if (!list.length) return;
       const n = g.words.filter(w => learned.has(w[0])).length;
       out += `<div class="group"><div class="gh"><h2>${esc(g.title)}</h2><small>${n} / ${g.words.length}</small></div>` +
-        list.map(x => `<div class="w${learned.has(x.k) ? ' ok' : ''}" data-w="${esc(x.k)}" role="button" tabindex="0">
-          <div class="chk">✓</div><div class="hz">${esc(x.h)}</div><div><div class="py">${col(x.p)}</div><div class="ru2">${esc(x.r)}</div></div></div>`).join('') + '</div>';
+        list.map(x => {
+          const jpBlock = jpOn ? (() => { const cs = jpChars(x.h); return cs.length ? `<div class="jp-mini">${jpItemsHtml(cs)}</div>` : ''; })() : '';
+          return `<div class="w${learned.has(x.k) ? ' ok' : ''}" data-w="${esc(x.k)}" role="button" tabindex="0">
+            <div class="chk">✓</div><div class="hz">${esc(x.h)}</div><div><div class="py">${col(x.p)}</div><div class="ru2">${esc(x.r)}</div></div>${jpBlock}</div>`;
+        }).join('') + '</div>';
     });
     $('#list').innerHTML = out || '<div class="empty">Ничего не найдено</div>';
   }
   function toggle(k) { learned.has(k) ? learned.delete(k) : learned.add(k); persist(); renderList(); start(); }
-  $('#list').addEventListener('click', e => { const w = e.target.closest('.w'); if (w) toggle(w.dataset.w); });
-  $('#list').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const w = e.target.closest('.w'); if (w) { e.preventDefault(); toggle(w.dataset.w); } });
-  $('#stChips').addEventListener('click', e => { const k = e.target.dataset.s; if (k) { fStatus = k; renderList(); } });
+  $('#list').addEventListener('click', e => {
+    if (e.target.closest('.jp-mini')) { onJpClick(e); return; }
+    const w = e.target.closest('.w'); if (w) toggle(w.dataset.w);
+  });
+  $('#list').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('.jp-mini')) return;
+    const w = e.target.closest('.w'); if (w) { e.preventDefault(); toggle(w.dataset.w); }
+  });
+  $('#stChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) { fStatus = b.dataset.s; renderList(); }
+    else if (b.dataset.o === 'jp') toggleJp();
+  });
   $('#q').addEventListener('input', e => { fQuery = e.target.value; renderList(); });
   $('#grChips').addEventListener('click', e => { const k = e.target.dataset.g; if (k) { fGroup = k; start(); renderList(); } });
 
