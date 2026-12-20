@@ -664,8 +664,7 @@
   const css2 = document.createElement('style');
   css2.textContent = `
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
-  html.nav-quarter body{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
-  html.nav-half body{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+  html.nav-quarter body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
   #prgBack{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);font-family:var(--sans,system-ui,sans-serif)}
   #prgBox{width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));background:var(--bg,#14162a);color:var(--ink,#f1efe6);border:2px solid var(--line,#e9e6d8);border-radius:20px 20px 0 0;box-shadow:0 -5px 0 var(--yel,#ffd84d)}
   @media(min-width:600px){#prgBack{align-items:center}#prgBox{border-radius:20px;box-shadow:6px 6px 0 var(--shc,#000)}}
@@ -747,7 +746,7 @@
 
   const NAV_CSS = `
   :host{all:initial}
-  /* --- обычная нижняя панель (ПК и портрет iPad) --- */
+  /* --- обычная нижняя панель (ПК) --- */
   .wrap{display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg,#14162a);border-top:2px solid var(--line,#e9e6d8);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box}
   .in{display:flex;align-items:flex-start;gap:4px;width:min(720px,100%)}
   .wrap a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border:2px solid transparent;border-radius:12px;color:var(--soft,#9ca0bd);text-decoration:none;font-size:10px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
@@ -756,7 +755,7 @@
   .wrap a.on{background:var(--yel,#ffd84d);color:#1b1f3b;border-color:var(--line,#e9e6d8);box-shadow:2px 2px 0 var(--shc,#000);transform:translateY(-3px)}
   .wrap a:focus-visible{outline:3px solid var(--violet,#a290ff);outline-offset:1px}
 
-  /* --- поворотное колесо (iPad альбом: четверть справа снизу; телефон: половина по центру снизу) --- */
+  /* --- поворотное колесо в правом нижнем углу (телефоны и iPad в любой ориентации) --- */
   .clip{position:relative;width:100%;height:100%;overflow:hidden;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   .wheel{position:absolute;left:0;top:0;width:var(--d);height:var(--d);border-radius:50%;background:var(--bg,#14162a);border:2px solid var(--line,#e9e6d8);box-shadow:0 0 0 2px var(--shc,rgba(0,0,0,.35)),0 6px 24px rgba(0,0,0,.45);box-sizing:border-box;pointer-events:auto;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
   .wheel.drag{cursor:grabbing}
@@ -773,13 +772,11 @@
     const ua = navigator.userAgent || '';
     const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || isIPad || /iPhone|iPod|Android|Mobile/i.test(ua);
-    if (!isTouch) return 'bar';
-    if (isIPad) return window.innerWidth > window.innerHeight ? 'quarter' : 'bar';
-    if (Math.min(window.innerWidth, window.innerHeight) < 600) return 'half';
-    return 'bar';
+    return isTouch ? 'quarter' : 'bar';
   }
 
   let navModeCur = null;
+  let navSmallCur = null;
   let navResizeBound = false;
 
   function buildNav() {
@@ -788,10 +785,11 @@
     if (!cur) cur = 'index.html';
     const pages = window.isGuest ? PAGES_GUEST : PAGES_ALL;
     const mode = getNavMode();
+    const isSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
     navModeCur = mode;
+    navSmallCur = isSmall;
 
     document.documentElement.classList.toggle('nav-quarter', mode === 'quarter');
-    document.documentElement.classList.toggle('nav-half', mode === 'half');
 
     const host = document.createElement('div');
     host.id = 'siteNav';
@@ -811,23 +809,18 @@
       syncTheme();
       new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     } else {
-      const isQ = mode === 'quarter';
-      const R = isQ ? 178 : Math.min(160, Math.floor(window.innerWidth * 0.44));
-      const rItem = isQ ? 124 : R - 45;
-      const iw = isQ ? 54 : 50;
-      const hub = isQ ? 132 : Math.max(96, Math.round(R * 0.72));
-      const centerAngle = isQ ? -135 : -90;
+      const R = isSmall ? 164 : 178;
+      const rItem = isSmall ? 114 : 124;
+      const iw = isSmall ? 50 : 54;
+      const hub = isSmall ? 120 : 132;
+      const centerAngle = -135;
       const step = 360 / pages.length;
       const curIdx = Math.max(0, pages.findIndex(([h]) => h === cur));
       let rot = centerAngle - curIdx * step;
 
-      const hs = isQ
-        ? [['position', 'fixed'], ['right', '0'], ['left', 'auto'], ['bottom', '0'], ['top', 'auto'],
-           ['width', R + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
-           ['transform', 'none'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']]
-        : [['position', 'fixed'], ['left', '50%'], ['right', 'auto'], ['bottom', '0'], ['top', 'auto'],
-           ['width', (R * 2) + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
-           ['transform', 'translateX(-50%)'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']];
+      const hs = [['position', 'fixed'], ['right', '0'], ['left', 'auto'], ['bottom', '0'], ['top', 'auto'],
+        ['width', R + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
+        ['transform', 'none'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']];
       hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
 
       root.innerHTML = `<style>${NAV_CSS}</style>
@@ -932,7 +925,8 @@
       navResizeBound = true;
       const onResize = () => {
         const next = getNavMode();
-        if (next !== navModeCur || next === 'half') {
+        const nextSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
+        if (next !== navModeCur || nextSmall !== navSmallCur) {
           const old = document.getElementById('siteNav');
           if (old) old.remove();
           buildNav();
