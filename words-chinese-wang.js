@@ -1,43 +1,252 @@
-/* Китайский — Ван Юньдун. Слово: [иероглиф, пиньинь, перевод] */
-window.ZH_WANG = [
-  { id: 'w1', short: 'Основные', title: 'Основные слова', words: [['是','shì','связка есть; быть; являться'],['哪','nǎ','какой'],['国','guó','страна, государство'],['人','rén','человек'],['从','cóng','из; от; с'],['哪儿 / 哪里','nǎr ér / nǎlǐ','где?, куда?'],['来','lái','прийти, приехать']] },
-  { id: 'w2', short: 'Страны', title: 'Страны', words: [['俄罗斯','é luó sī','Россия'],['中国','zhōng guó','Китай'],['白俄罗斯','bái é luó sī','Беларусь'],['美国','měi guó','США'],['英国','yīng guó','Великобритания'],['法国','fǎ guó','Франция'],['加拿大','jiā ná dà','Канада'],['韩国','hán guó','Южная Корея'],['日本','rì běn','Япония'],['新加坡','xīn jiā pō','Сингапур'],['马来西亚','mǎ lái xī yà','Малайзия'],['澳大利亚','ào dà lì yà','Австралия']] },
-  { id: 'w3', short: 'Еда', title: 'Еда', words: [['包子','bāo zi','баоцзы'],['饺子','jiǎo zi','пельмени'],['面条','miàn tiáo','лапша'],['馒头','mán tou','паровые хлебцы'],['米饭','mǐ fàn','рис']] },
-  { id: 'w4', short: 'Напитки и фрукты', title: 'Напитки и фрукты', words: [['水','shuǐ','вода'],['茶','chá','чай'],['牛奶','niú nǎi','молоко'],['咖啡','kā fēi','кофе'],['可乐','kě lè','кока-кола'],['果汁','guǒ zhī','сок'],['汽水','qì shuǐ','газировка'],['草莓','cǎo méi','клубника'],['西瓜','xī guā','арбуз'],['苹果','píng guǒ','яблоко'],['葡萄','pú táo','виноград'],['橙子','chéng zi','апельсин'],['香蕉','xiāng jiāo','банан'],['橘子','jú zi','мандарин']] },
-  { id: 'w5', short: 'Места', title: 'Места', words: [['邮局','yóu jú','почта'],['学校','xué xiào','школа'],['银行','yín háng','банк'],['博物馆','bó wù guǎn','музей'],['公交车站','gōng jiāo chē zhàn','остановка'],['公园','gōng yuán','парк'],['商店','shāng diàn','магазин'],['电影院','diàn yǐng yuàn','кинотеатр'],['图书馆','tú shū guǎn','библиотека'],['大学','dà xué','ВУЗ'],['餐厅','cān tīng','ресторан'],['饭馆','fàn guǎn','кафе'],['酒店','jiǔ diàn','отель'],['药店','yào diàn','аптека'],['医院','yīyuàn','больница']] },
-  { id: 'w6', short: 'Глаголы', title: 'Глаголы и слова места', words: [['去','qù','идти, проходить'],['哪儿 / 哪里','nǎr / nǎlǐ','где, куда'],['在','zài','находиться, в, на']] }
-];
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Китайский: Ван Юньдун — ФЛ1-ПОДб-11</title>
+<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="zh.css?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
+<script src="words-chinese-wang.js?v=1"></script>
+<script src="zh-jp-kanji.js?v=1"></script>
+<script src="app.js?v=24"></script>
+<style>
+:root{
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
 
-/* Конспект: правила тонов и диалог */
-window.ZH_NOTES = `
-<div class="legend"><span class="t1">1 тон ā</span><span class="t2">2 тон á</span><span class="t3">3 тон ǎ</span><span class="t4">4 тон à</span></div>
-<h2 style="margin:20px 0 10px;font:800 22px var(--serif)">声调 <small class="ml">изменение тонов</small></h2>
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
+#deck,#deck .card,#deck .fc{
+  touch-action:none!important;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
 
-<div class="box rule"><h3>Правило № 1: изменение 3-го тона в сочетании 2 слогов</h3>
-<p>Когда рядом два слога 3-м тоном, первый меняем на 2-й тон. Известный пример — <b class="zh" data-p="你好 [nǐ hǎo]"></b>. Фактически мы всегда произносим <b data-p="[ní hǎo]"></b>, т.е. <b data-p="[nǐ]"></b> меняется с 3-го на 2-й.</p></div>
+/* Базовая ширина на планшетах */
+body .container.narrow{
+  width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
+  max-width:none;
+  padding-top:calc(var(--bar-h) + 8px);
+}
 
-<div class="box rule"><h3>Правило № 4: изменение тона 不 <span class="ml">(不的变调)</span></h3>
-<p>Отрицательная частица 不 произносится 4-м тоном, но если после неё слог тоже 4-го тона, 不 меняется на 2-й (восходящий).</p>
-<div class="callout">不 + 4-й тон → <b data-p="bú"></b> (2-й тон)</div>
-<div class="ex"><span class="zh">不是</span><span class="p" data-p="[bù shì] → [bú shì]"></span></div>
-<div class="ex"><span class="zh">不要</span><span class="p" data-p="[bù yào] → [bú yào]"></span></div>
-<div class="ex"><span class="zh">不去</span><span class="p" data-p="[bù qù] → [bú qù]"></span></div></div>
+/* ===================================================================== */
+/* 1. iPad ПОРТРЕТ (вертикально)                                         */
+/* ===================================================================== */
+@media (min-width: 700px) and (orientation: portrait) {
+  body .container.narrow{width:min(720px, calc(100% - 48px))}
+  .deck{height:360px}
+  .ctl{gap:24px}
+  .ctl button{width:68px;height:68px;font-size:26px}
+  .ctl .sm{width:52px;height:52px}
+}
 
-<div class="box rule"><h3>Правило № 5: изменение тона 一 <span class="p" data-p="(yī)"></span> <span class="ml">(一的变调)</span></h3>
-<p>Основной тон 一 (yī) — первый. Именно в первом тоне он произносится изолированно и как порядковое числительное.</p>
-<div class="callout"><b>一 + 1, 2, 3 тон → 4-й тон</b></div>
-<div class="ex"><span class="zh">一天</span><span class="p" data-p="yī tiān – yì tiān"></span><span class="r">один день</span></div>
-<div class="callout"><b>一 + 4-й тон → 2-й тон</b> (yī + 4-й тон = yí)</div>
-<div class="ex"><span class="zh">一个</span><span class="p" data-p="yī gè – yí gè"></span><span class="r">одна штука</span></div>
-<div class="callout"><b>Номера телефонов</b> (1 читается yāo)</div>
-<div class="phone">13917264636</div>
-<div class="phone" data-p="yāo sān jiǔ yāo qī èr liù sì liù sān liù"></div></div>
+/* ===================================================================== */
+/* 2. iPad АЛЬБОМ (горизонтально, от 900px):                             */
+/*    Слева — управление, темы и прогресс;                               */
+/*    Справа — карточка + пульт под большой палец правой руки            */
+/* ===================================================================== */
+@media (min-width: 900px) and (orientation: landscape) {
+  body .container.narrow{
+    width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
+    max-width:1360px;
+    padding-top:calc(var(--bar-h) + 8px);
+    display:grid;
+    grid-template-columns:340px minmax(0,1fr);
+    column-gap:24px;
+    align-items:start;
+  }
 
-<h2 style="margin:24px 0 10px;font:800 22px var(--serif)">对话 <small class="ml">диалог</small></h2>
-<div class="qa">
-<div class="q"><div class="h">你是哪国人?</div><div class="p" data-p="nǐ shì nǎ guó rén ?"></div><div class="r">Ты из какой страны?</div></div>
-<div class="a"><div class="h">我是俄罗斯人。</div><div class="p" data-p="wǒ shì é luó sī rén ."></div><div class="r">Я из России.</div></div>
-<div class="q"><div class="h">你从哪儿/里来?</div><div class="p" data-p="nǐ cóng nǎr ér / lǐ lái ?"></div><div class="r">Откуда ты приехал?</div></div>
-<div class="a"><div class="h">我从米阿斯来。</div><div class="p" data-p="wǒ cóng mǐ ā sī lái ."></div><div class="r">Я приехал из Миасса.</div></div>
-<div class="a"><div class="h">车里雅宾斯克</div><div class="p" data-p="chē lǐ yǎ bīn sī kè"></div><div class="r">Челябинск</div></div>
-</div>`;
+  /* Левая колонка: компактная шапка, вкладки и панель прогресса/тем */
+  .hero{
+    grid-column:1;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .hero::after{display:none}
+  .hero .badge{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.15}
+  .hero p{margin-top:6px;font-size:13px}
+  .hero .legend{margin-top:8px;font-size:12px}
+
+  nav.tabs{
+    grid-column:1;
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+  }
+  nav.tabs button{padding:9px 8px;font-size:13px}
+
+  .box.panel{
+    grid-column:1;
+    padding:14px;
+    margin-bottom:0;
+  }
+  .box.panel .chips.scroll{
+    flex-wrap:wrap;
+    overflow:visible;
+    padding:4px 0 0;
+    gap:6px;
+  }
+  .box.panel .chips.scroll button,
+  .box.panel .chips.scroll .chip{
+    font-size:12.5px;
+    padding:6px 10px;
+  }
+
+  /* Правая колонка: рабочая зона (Карточки / Список / Тест / Конспект) */
+  section.pane{
+    grid-column:2;
+    grid-row:1 / span 6;
+    min-width:0;
+  }
+  .note{
+    grid-column:2;
+    grid-row:7;
+    min-width:0;
+  }
+
+  /* Сетка вкладки «Карточки» */
+  #c.pane.on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 82px;
+    column-gap:16px;
+    align-items:center;
+  }
+  #dirChips{
+    grid-column:1;
+    margin:0 0 8px;
+  }
+  #deck{
+    grid-column:1;
+    height:310px;
+    margin:6px 0 12px;
+  }
+  #stroke{
+    grid-column:1;
+    justify-content:center;
+  }
+  #jpBox{
+    grid-column:1;
+  }
+  #pyForm{
+    grid-column:1;
+    margin-top:6px;
+  }
+  #pyRes{
+    grid-column:1;
+  }
+  #c .hint{
+    grid-column:1 / -1;
+    text-align:center;
+    margin-top:8px;
+  }
+
+  /* Вертикальный пульт для большого пальца правой руки */
+  #c .ctl{
+    grid-column:2;
+    grid-row:2 / span 3;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
+  }
+  #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
+  #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
+  #c .ctl .no{order:3;width:64px;height:64px;font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="container narrow">
+  <header class="hero">
+    <span class="badge">🎓 ФЛ1 • ПОДб-11</span>
+    <h1>🇨🇳 Китайский · Ван Юньдун</h1>
+    <p>Основные слова, страны, еда, места, правила тонов и диалог</p>
+    <div class="legend"><span class="t1">1 тон ā</span><span class="t2">2 тон á</span><span class="t3">3 тон ǎ</span><span class="t4">4 тон à</span></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="c">Карточки</button>
+    <button role="tab" aria-selected="false" data-t="l">Список</button>
+    <button role="tab" aria-selected="false" data-t="t">Тест</button>
+    <button role="tab" aria-selected="false" data-t="n">Конспект</button>
+  </nav>
+
+  <div class="box panel">
+    <div class="stat"><span id="st1">Выучено 0 из 0</span><span id="st2">0%</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="chips scroll cat" id="grChips"></div>
+  </div>
+
+  <section id="c" class="pane on">
+    <div class="chips" id="dirChips"></div>
+    <div class="deck" id="deck"></div>
+    <div class="stroke" id="stroke"></div>
+    <div class="jpbox" id="jpBox"></div>
+    <form class="pyform" id="pyForm" autocomplete="off">
+      <input id="pyIn" type="text" placeholder="Введите пиньинь (ni hao, nǐ hǎo или ni3 hao3)" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button type="submit">Проверить</button>
+    </form>
+    <div class="pyres" id="pyRes"></div>
+    <div class="ctl">
+      <button class="no" id="bNo" aria-label="Повторить">✕</button>
+      <button class="sm" id="bUndo" aria-label="Вернуть">↺</button>
+      <button class="ok" id="bOk" aria-label="Выучил">✓</button>
+    </div>
+    <p class="hint">Тап — перевернуть · вправо — выучил · влево — повторить · или введите пиньинь</p>
+  </section>
+
+  <section id="l" class="pane">
+    <div class="chips" id="stChips"></div>
+    <input type="search" id="q" class="form-control" placeholder="🔍 Поиск по иероглифу, пиньиню или переводу…" autocomplete="off">
+    <div class="hint">Нажми на слово, чтобы отметить его выученным</div>
+    <div id="list"></div>
+  </section>
+
+  <section id="t" class="pane">
+    <div id="tSetup"></div>
+    <div id="tRun" hidden></div>
+    <div id="tRes" hidden></div>
+  </section>
+
+  <section id="n" class="pane"></section>
+  <div class="note" id="note"></div>
+</div>
+
+<script>window.ZH_WORDS=window.ZH_WANG;window.ZH_CFG={id:'wang',key:'chinese_learned_words'};</script>
+<script src="zh-app.js?v=2"></script>
+<script>
+/* Блокируем жест браузерного смахивания «Назад/Вперёд» при свайпах внутри колоды карточек */
+(function(){
+  const deck = document.getElementById('deck');
+  if (!deck) return;
+  deck.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      const x = e.touches[0].pageX;
+      if (x < 35 || x > window.innerWidth - 35) e.preventDefault();
+    }
+  }, { passive: false, capture: true });
+  deck.addEventListener('touchmove', e => {
+    if (e.touches.length === 1) e.preventDefault();
+  }, { passive: false, capture: true });
+})();
+</script>
+</body>
+</html>
