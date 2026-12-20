@@ -896,4 +896,442 @@
           `<a href="${h}"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`).join('') +
         '</div></div>';
       const wrap = root.querySelector('.wrap');
-      const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('
+      const syncTheme = () => wrap.classList.toggle('light', document.documentElement.getAttribute('data-theme') === 'light');
+      syncTheme();
+      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    } else {
+      const R = isSmall ? 164 : 178;
+      const rItem = isSmall ? 114 : 124;
+      const iw = pages.length > 12 ? (isSmall ? 44 : 48) : (isSmall ? 50 : 54);
+      const hub = isSmall ? 120 : 132;
+      const centerAngle = -135;
+      const step = 360 / pages.length;
+      const curIdx = Math.max(0, pages.findIndex(([h]) => h === cur));
+      let rot = centerAngle - curIdx * step;
+
+      const hs = [['position', 'fixed'], ['right', '0'], ['left', 'auto'], ['bottom', '0'], ['top', 'auto'],
+        ['width', R + 'px'], ['height', R + 'px'], ['margin', '0'], ['padding', '0'],
+        ['transform', 'none'], ['display', 'block'], ['z-index', '9998'], ['pointer-events', 'none']];
+      hs.forEach(([k, v]) => host.style.setProperty(k, v, 'important'));
+
+      root.innerHTML = `<style>${NAV_CSS}</style>
+        <div class="clip">
+          <div class="wheel" style="--d:${R * 2}px;--r:${rItem}px;--iw:${iw}px;--hub:${hub}px">
+            <div class="ring">
+              ${pages.map(([h, i, t], idx) =>
+                `<a href="${h}" draggable="false" style="--a:${(idx * step).toFixed(2)}deg"${h === cur ? ' class="on" aria-current="page"' : ''}><b>${i}</b><span>${t}</span></a>`
+              ).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      const wheel = root.querySelector('.wheel');
+      const ring = root.querySelector('.ring');
+      const setRot = v => { rot = v; ring.style.setProperty('--rot', v.toFixed(2) + 'deg'); };
+      setRot(rot);
+
+      let dragging = false, moved = 0, lastA = 0, lastT = 0, vel = 0, raf = 0, downLink = null;
+      const stopAnim = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+      const getAngle = e => {
+        const rc = wheel.getBoundingClientRect();
+        return Math.atan2(e.clientY - (rc.top + rc.height / 2), e.clientX - (rc.left + rc.width / 2));
+      };
+      const normDa = da => da > Math.PI ? da - Math.PI * 2 : (da < -Math.PI ? da + Math.PI * 2 : da);
+
+      const spinEnd = () => {
+        stopAnim();
+        const tick = () => {
+          if (Math.abs(vel) > 0.18) {
+            setRot(rot + vel);
+            vel *= 0.92;
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+          const k = Math.round((centerAngle - rot) / step);
+          const target = centerAngle - k * step;
+          if (Math.abs(target - rot) > 0.08) {
+            setRot(rot + (target - rot) * 0.2);
+            raf = requestAnimationFrame(tick);
+          } else {
+            setRot(target);
+            raf = 0;
+          }
+        };
+        raf = requestAnimationFrame(tick);
+      };
+
+      wheel.addEventListener('pointerdown', e => {
+        stopAnim();
+        dragging = true;
+        moved = 0;
+        vel = 0;
+        downLink = e.target.closest('a');
+        lastA = getAngle(e);
+        lastT = performance.now();
+        wheel.classList.add('drag');
+        try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+
+      wheel.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const a = getAngle(e);
+        const now = performance.now();
+        const daDeg = normDa(a - lastA) * (180 / Math.PI);
+        const dt = Math.max(8, now - lastT);
+        moved += Math.abs(daDeg);
+        setRot(rot + daDeg);
+        vel = vel * 0.65 + (daDeg / dt * 16) * 0.35;
+        lastA = a;
+        lastT = now;
+      });
+
+      const finish = e => {
+        if (!dragging) return;
+        dragging = false;
+        wheel.classList.remove('drag');
+        try { wheel.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (moved < 6 && downLink) {
+          const href = downLink.getAttribute('href');
+          if (href && href !== cur) location.href = href;
+        } else {
+          spinEnd();
+        }
+        downLink = null;
+      };
+      wheel.addEventListener('pointerup', finish);
+      wheel.addEventListener('pointercancel', finish);
+
+      wheel.addEventListener('click', e => { if (e.detail !== 0) e.preventDefault(); });
+
+      wheel.addEventListener('wheel', e => {
+        e.preventDefault();
+        stopAnim();
+        setRot(rot + (e.deltaY + e.deltaX) * 0.18);
+      }, { passive: false });
+    }
+
+    document.body.appendChild(host);
+
+    if (!navResizeBound) {
+      navResizeBound = true;
+      const onResize = () => {
+        const next = getNavMode();
+        const nextSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
+        if (next !== navModeCur || nextSmall !== navSmallCur) {
+          rebuildNav();
+        }
+      };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+    }
+  }
+
+  /* ---------- окно профиля: Прогресс + Настройки ---------- */
+  async function openProgress(login) {
+    if (document.getElementById('prgBack')) return;
+    const back = document.createElement('div');
+    back.id = 'prgBack';
+    back.innerHTML = '<div id="prgBox"><div class="sub">Загрузка…</div></div>';
+    document.body.appendChild(back);
+    const close = () => back.remove();
+    back.addEventListener('click', e => { if (e.target === back) close(); });
+
+    let learned = new Set(), enLearned = new Set(), chLearned = new Set(), laLearned = new Set(), grLearned = new Set();
+    try {
+      const saved = await window.userData.get('phonetics_learned_words');
+      if (Array.isArray(saved)) learned = new Set(saved);
+    } catch (e) { console.error(e); }
+    try {
+      const saved = await window.userData.get('english_learned_words');
+      if (Array.isArray(saved)) enLearned = new Set(saved);
+    } catch (e) { console.error(e); }
+    try {
+      const saved = await window.userData.get('chinese_learned_words');
+      if (Array.isArray(saved)) chLearned = new Set(saved);
+    } catch (e) { console.error(e); }
+    try {
+      const saved = await window.userData.get('latin_learned_words');
+      if (Array.isArray(saved)) laLearned = new Set(saved);
+    } catch (e) { console.error(e); }
+    try {
+      const saved = await window.userData.get('grammar_irregular_verbs_learned');
+      if (Array.isArray(saved)) grLearned = new Set(saved);
+    } catch (e) { console.error(e); }
+    /* если облако пустое — подтянуть localStorage (в т.ч. для неподтверждённых) */
+    try {
+      if (!learned.size) {
+        const a = JSON.parse(localStorage.getItem('phonetics_learned_words') || '[]');
+        if (Array.isArray(a)) learned = new Set(a);
+      }
+      if (!enLearned.size) {
+        const a = JSON.parse(localStorage.getItem('english_learned_words') || '[]');
+        if (Array.isArray(a)) enLearned = new Set(a);
+      }
+      if (!chLearned.size) {
+        const a = JSON.parse(localStorage.getItem('chinese_learned_words') || '[]');
+        if (Array.isArray(a)) chLearned = new Set(a);
+      }
+      if (!laLearned.size) {
+        const a = JSON.parse(localStorage.getItem('latin_learned_words') || '[]');
+        if (Array.isArray(a)) laLearned = new Set(a);
+      }
+    } catch (e) {}
+    try {
+      if (!grLearned.size) {
+        const a = JSON.parse(localStorage.getItem('grammar_irregular_verbs_learned') || '[]');
+        if (Array.isArray(a)) grLearned = new Set(a);
+      }
+    } catch (e) {}
+    const GR = await loadScriptOnce('irregular-data.js?v=1', 'IRREGULAR_VERBS');
+    const EN = await loadEnWords();
+    const LA = await loadLatWords();
+    const ZH = await loadZhTeachers();
+
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    /* фонетика */
+    const keys = Object.keys(PH_WORDS);
+    const total = keys.reduce((n, k) => n + PH_WORDS[k].length, 0);
+    const done = keys.reduce((n, k) => n + PH_WORDS[k].filter(w => learned.has(w)).length, 0);
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    const phHtml =
+      `<h4>🔤 Фонетика</h4>
+       <div class="sub">Выучено слов: ${done} из ${total} (${pct}%)</div>
+       <div class="bar"><i style="width:${pct}%"></i></div>` +
+      keys.map(k => {
+        const list = PH_WORDS[k], n = list.filter(w => learned.has(w)).length;
+        return `<div class="grp"><div class="gh"><span>[${esc(k)}]</span><small>${n} / ${list.length}</small></div>
+          <div class="ch">${list.map(w => `<span class="${learned.has(w) ? 'ok' : ''}">${learned.has(w) ? '✓ ' : ''}${esc(w)}</span>`).join('')}</div></div>`;
+      }).join('') +
+      `<a class="go" href="phonetics.html">Открыть карточки</a>`;
+
+    /* устный английский (включая Vocabulary Builder — у него свои независимые ключи) */
+    const enTotal = EN.reduce((n, g) => n + g.words.length, 0);
+    const enDone = EN.reduce((n, g) => n + g.words.filter(w => enLearned.has(enKey(g, w))).length, 0);
+    const enPct = enTotal ? Math.round(enDone / enTotal * 100) : 0;
+
+    const enHtml = enTotal ?
+      `<h4>🇬🇧 Устный английский</h4>
+       <div class="sub">Выучено слов: ${enDone} из ${enTotal} (${enPct}%)</div>
+       <div class="bar"><i style="width:${enPct}%"></i></div>` +
+      EN.map(g => {
+        const n = g.words.filter(w => enLearned.has(enKey(g, w))).length;
+        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
+          <div class="ch">${g.words.map(w => { const ok = enLearned.has(enKey(g, w)); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
+      }).join('') +
+      `<a class="go" href="words.html">Открыть слова</a>` : '';
+
+    /* латынь: лексические минимумы */
+    const laTotal = LA.reduce((n, g) => n + g.words.length, 0);
+    const laDone = LA.reduce((n, g) => n + g.words.filter(w => laLearned.has(w[0])).length, 0);
+    const laPct = laTotal ? Math.round(laDone / laTotal * 100) : 0;
+
+    const laHtml = laTotal ?
+      `<h4>🏛️ Латынь</h4>
+       <div class="sub">Выучено слов: ${laDone} из ${laTotal} (${laPct}%)</div>
+       <div class="bar"><i style="width:${laPct}%"></i></div>` +
+      LA.map(g => {
+        const n = g.words.filter(w => laLearned.has(w[0])).length;
+        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
+          <div class="ch">${g.words.map(w => { const ok = laLearned.has(w[0]); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
+      }).join('') +
+      `<a class="go" href="latin.html">Открыть слова</a>` : '';
+
+    /* грамматика → неправильные глаголы */
+    const grTotal = GR.reduce((n, g) => n + g.words.length, 0);
+    const grDone = GR.reduce((n, g) => n + g.words.filter(w => grLearned.has(w[0])).length, 0);
+    const grPct = grTotal ? Math.round(grDone / grTotal * 100) : 0;
+
+    const grHtml = grTotal ?
+      `<h4>📐 Грамматика</h4>
+       <div class="gh" style="margin-top:10px"><span>Неправильные глаголы</span><small>${grDone} / ${grTotal} (${grPct}%)</small></div>
+       <div class="bar"><i style="width:${grPct}%"></i></div>` +
+      GR.map(g => {
+        const n = g.words.filter(w => grLearned.has(w[0])).length;
+        return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
+          <div class="ch">${g.words.map(w => { const ok = grLearned.has(w[0]); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(w[0])}</span>`; }).join('')}</div></div>`;
+      }).join('') +
+      `<a class="go" href="irregular.html">Открыть карточки</a>` : '';
+
+    /* китайский: два преподавателя, слово считается по иероглифу */
+    const zhUniq = groups => { const s = new Set(); groups.forEach(x => x.words.forEach(w => s.add(w[0]))); return [...s]; };
+    const chHtml = ZH.map(([name, groups, href]) => {
+      const all = zhUniq(groups), d = all.filter(w => chLearned.has(w)).length;
+      const p = all.length ? Math.round(d / all.length * 100) : 0;
+      return `<h4>🀄 Китайский · ${esc(name)}</h4>
+        <div class="sub">Выучено слов: ${d} из ${all.length} (${p}%)</div>
+        <div class="bar"><i style="width:${p}%"></i></div>` +
+        groups.map(g => {
+          const n = g.words.filter(w => chLearned.has(w[0])).length;
+          return `<div class="grp"><div class="gh"><span>${esc(g.title)}</span><small>${n} / ${g.words.length}</small></div>
+            <div class="ch">${g.words.map(w => `<span class="${chLearned.has(w[0]) ? 'ok' : ''}">${chLearned.has(w[0]) ? '✓ ' : ''}${esc(w[0])}</span>`).join('')}</div></div>`;
+        }).join('') + `<a class="go" href="${href}">Открыть карточки</a>`;
+    }).join('');
+
+    let mainTab = 'prg';
+    let subj = 'all';
+    try { subj = localStorage.getItem('prg_subject') || 'all'; } catch (e) {}
+
+    /* черновик настроек (группа + выбранные страницы панели быстрого доступа) */
+    const initSetDraft = () => {
+      const pr = window.userProfile || {};
+      const group = GROUPS.includes(pr.group) ? pr.group : '';
+      const custom = Array.isArray(pr.navPages) && pr.navPages.length;
+      const active = custom ? pr.navPages.slice() : getDefaultNavHrefs(group);
+      return { group, pages: new Set(active), isCustom: custom, msg: '', err: false };
+    };
+    let setDraft = initSetDraft();
+
+    const paint = () => {
+      const pr = window.userProfile || {};
+      const showZh = hasChineseEnabled();
+      const SUBJ = [
+        ['all', 'Все'],
+        ['en', '🇬🇧 Английский'],
+        ['la', '🏛️ Латынь'],
+        ['ph', '🔤 Фонетика'],
+        ...(showZh ? [['ch', '🀄 Китайский']] : []),
+        ['gr', '📐 Грамматика']
+      ];
+      const BLOCK = { en: enHtml, la: laHtml, ph: phHtml, gr: grHtml };
+      if (showZh) BLOCK.ch = chHtml;
+      if (subj !== 'all' && !BLOCK[subj]) subj = 'all';
+
+      const grpLabel = pr.group ? ` · ${esc(pr.group)}` : '';
+      let bodyHtml = '';
+
+      if (mainTab === 'prg') {
+        bodyHtml =
+          `<div class="sel">${SUBJ.map(([k, t]) => `<button type="button" data-k="${k}" class="${subj === k ? 'on' : ''}">${t}</button>`).join('')}</div>` +
+          (subj === 'all'
+            ? enHtml + laHtml + phHtml + (showZh ? chHtml : '') + grHtml
+            : BLOCK[subj] || '<div class="sub">Нет данных</div>');
+      } else {
+        const curTh = document.documentElement.getAttribute('data-theme');
+        const avail = getAvailableCatalog();
+        bodyHtml = `
+          <div class="ssec">
+            <div class="slbl"><span>Группа</span></div>
+            <div class="schips" id="sGroups">${GROUPS.map(g =>
+              `<button type="button" data-g="${esc(g)}" class="${setDraft.group === g ? 'on' : ''}">${esc(g)}</button>`
+            ).join('')}</div>
+            <p class="shint">Для ФЛ1-ПС-12 и ФЛ1-ПС-13 китайский выключен по умолчанию, но его можно добавить ниже.</p>
+          </div>
+          <div class="ssec">
+            <div class="slbl"><span>Тема сайта (на этом устройстве)</span></div>
+            <div class="schips" id="sThemes">${THEMES.map(([k, t]) =>
+              `<button type="button" data-t="${k}" class="${curTh === k ? 'on' : ''}">${t}</button>`
+            ).join('')}</div>
+          </div>
+          <div class="ssec">
+            <div class="slbl"><span>Панель быстрого доступа (колесо)</span><button type="button" class="sreset" id="sReset">По умолчанию</button></div>
+            <div class="schips" id="sPages">${avail.map(([h, ic, name]) =>
+              `<button type="button" data-p="${esc(h)}" class="${setDraft.pages.has(h) ? 'on' : ''}">${ic} ${esc(name)}</button>`
+            ).join('')}</div>
+            <p class="shint">Выберите страницы, которые будут в колесе (и в нижней панели на ПК). Минимум 1 страница.</p>
+          </div>
+          <div class="smsg${setDraft.err ? ' err' : ''}" id="sMsg">${esc(setDraft.msg)}</div>
+          <button type="button" class="go" id="sSave">Сохранить настройки</button>
+        `;
+      }
+
+      back.querySelector('#prgBox').innerHTML =
+        `<div class="top"><h3>${mainTab === 'prg' ? '📊 Прогресс' : '⚙️ Настройки'}: ${esc(pr.nick || login || 'гость')}</h3><button class="x" aria-label="Закрыть">✕</button></div>` +
+        (window.authUser ? `<div class="pcard">${avatarHtml(pr, 46, (login || '?').charAt(0).toUpperCase())}<div class="pn"><b>${esc(pr.nick || login)}</b><small>логин: ${esc(login)}${grpLabel}</small></div><button type="button" class="pedit">✏️ Изменить</button></div>` : '') +
+        `<div class="ptabs"><button type="button" data-tab="prg" class="${mainTab === 'prg' ? 'on' : ''}">📊 Прогресс</button><button type="button" data-tab="set" class="${mainTab === 'set' ? 'on' : ''}">⚙️ Настройки</button></div>` +
+        bodyHtml;
+
+      back.querySelector('.x').onclick = close;
+      const pe = back.querySelector('.pedit');
+      if (pe) pe.onclick = () => openProfileEditor(login, () => { setDraft = initSetDraft(); paint(); });
+
+      back.querySelectorAll('.ptabs button').forEach(b => b.onclick = () => {
+        mainTab = b.dataset.tab;
+        if (mainTab === 'set') setDraft = initSetDraft();
+        paint();
+      });
+
+      if (mainTab === 'prg') {
+        back.querySelectorAll('.sel button').forEach(b => b.onclick = () => {
+          subj = b.dataset.k;
+          try { localStorage.setItem('prg_subject', subj); } catch (e) {}
+          paint();
+        });
+      } else {
+        back.querySelectorAll('#sGroups button').forEach(b => b.onclick = () => {
+          setDraft.group = b.dataset.g;
+          if (!setDraft.isCustom) {
+            setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group));
+          }
+          setDraft.msg = '';
+          setDraft.err = false;
+          paint();
+        });
+        back.querySelectorAll('#sThemes button').forEach(b => b.onclick = () => {
+          applyTheme(b.dataset.t);
+          paint();
+        });
+        back.querySelectorAll('#sPages button').forEach(b => b.onclick = () => {
+          const h = b.dataset.p;
+          if (setDraft.pages.has(h)) {
+            if (setDraft.pages.size <= 1) {
+              setDraft.msg = 'Оставьте хотя бы одну страницу в панели';
+              setDraft.err = true;
+              paint();
+              return;
+            }
+            setDraft.pages.delete(h);
+          } else {
+            setDraft.pages.add(h);
+          }
+          setDraft.isCustom = true;
+          setDraft.msg = '';
+          setDraft.err = false;
+          paint();
+        });
+        const rBtn = back.querySelector('#sReset');
+        if (rBtn) rBtn.onclick = () => {
+          setDraft.isCustom = false;
+          setDraft.pages = new Set(getDefaultNavHrefs(setDraft.group));
+          setDraft.msg = '';
+          setDraft.err = false;
+          paint();
+        };
+        const sBtn = back.querySelector('#sSave');
+        if (sBtn) sBtn.onclick = async () => {
+          sBtn.disabled = true;
+          const ordered = getAvailableCatalog().map(([h]) => h).filter(h => setDraft.pages.has(h));
+          try {
+            await saveProfilePatch({
+              group: setDraft.group,
+              navPages: setDraft.isCustom ? ordered : null
+            });
+            setDraft.msg = '✓ Настройки сохранены';
+            setDraft.err = false;
+          } catch (e) {
+            console.error(e);
+            setDraft.msg = 'Не удалось сохранить, попробуйте ещё раз';
+            setDraft.err = true;
+          }
+          paint();
+        };
+      }
+    };
+    paint();
+  }
+
+  /* init + nav после готовности */
+  async function boot() {
+    if (document.body) {
+      await init();
+      buildNav();
+    } else {
+      document.addEventListener('DOMContentLoaded', async () => {
+        await init();
+        buildNav();
+      });
+    }
+  }
+  boot();
+})();
