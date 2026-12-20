@@ -1,15 +1,17 @@
 (function () {
   const CFG = window.ES_CFG || {};
-  const KEY = CFG.key || 'spanish_en_vivo_learned';
+  const KEY = CFG.key || 'spanish_learned_words';
   const AKEY = 'es_auto_speak';
   const GKEY = 'es_show_gender';
   const GROUPS = window.ES_WORDS || [];
+  const VERBS = window.ES_VERBS || [];
+  const NAMES = window.ES_NAMES || [];
   const NOTES = window.ES_NOTES || [];
 
-  const POS_LABEL = { m: 'el · м.р.', f: 'la · ж.р.', mf: 'el/la', v: 'глагол', a: 'прил.', x: 'выражение' };
+  const POS_LABEL = { m: 'el · м.р.', f: 'la · ж.р.', mf: 'el/la', v: 'глагол', a: 'прил.', x: 'выраж.' };
   const POS_CLS = { m: 'pm', f: 'pf', mf: 'pm', v: 'pv', a: 'pa', x: 'pa' };
 
-  /* Формат слова в данных: [испанское_слово, тип('m'|'f'|'mf'|'v'|'a'|'x'), перевод, примечание?] */
+  /* Ключ слова k = w[0] — совпадает с app.js (openProgress) и другими страницами сайта */
   const ALL = GROUPS.flatMap(g => g.words.map(w => ({
     es: w[0],
     pos: w[1] || 'x',
@@ -18,51 +20,53 @@
     l: g.lesson,
     g: g.id,
     gt: g.title,
-    k: w[0] + '|' + (w[1] || 'x')
+    k: w[0]
   })));
 
   const LESSONS = [...new Set(GROUPS.map(g => g.lesson))];
   const $ = s => document.querySelector(s);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  let learned = new Set(), fLesson = 'all', fGroup = 'all', fStatus = 'all', fQuery = '', dir = 'es';
-  let queue = [], hist = [], busy = false, autoSpeak = false, showGender = true, nIdx = 0;
+  let learned = new Set(), fLesson = 1, fGroup = 'all', fStatus = 'all', fQuery = '', dir = 'es';
+  let queue = [], hist = [], busy = false, autoSpeak = false, showGender = true;
+  let nIdx = 0, vIdx = 0, vQuiz = null, tShowParts = false;
+
   try { autoSpeak = localStorage.getItem(AKEY) === '1'; } catch (e) {}
   try { const g = localStorage.getItem(GKEY); if (g !== null) showGender = g === '1'; } catch (e) {}
+  try {
+    const savedL = localStorage.getItem('es_last_lesson');
+    if (savedL === 'all') fLesson = 'all';
+    else if (savedL && LESSONS.includes(+savedL)) fLesson = +savedL;
+  } catch (e) {}
 
   const uniq = a => { const s = new Set(); return a.filter(x => s.has(x.k) ? false : (s.add(x.k), true)); };
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const inScope = x => (fLesson === 'all' || x.l === fLesson) && (fGroup === 'all' || x.g === fGroup);
 
-  /* ---------- Web Speech API (es-ES) ---------- */
+  /* ---------- озвучка Web Speech API (es-ES) ---------- */
   let esVoice = null;
   function pickVoice() {
     if (!window.speechSynthesis) return;
     const vs = speechSynthesis.getVoices();
     esVoice = vs.find(v => /^es-ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
   }
-  if (window.speechSynthesis) {
-    pickVoice();
-    speechSynthesis.onvoiceschanged = pickVoice;
-  }
+  if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
   function speak(text, btn) {
     if (!window.speechSynthesis || !text) return;
     try {
       speechSynthesis.cancel();
-      const clean = String(text).replace(/\([^)]*\)/g, '').replace(/\/.*/g, '').trim();
+      const clean = String(text).replace(/\([^)]*\)/g, '').replace(/\/.*/g, '').replace(/[:].*/, '').trim();
+      if (!clean || clean === '—') return;
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = (esVoice && esVoice.lang) || 'es-ES';
       if (esVoice) u.voice = esVoice;
       u.rate = 0.92;
-      if (btn) {
-        btn.classList.add('play');
-        u.onend = u.onerror = () => btn.classList.remove('play');
-      }
+      if (btn) { btn.classList.add('play'); u.onend = u.onerror = () => btn.classList.remove('play'); }
       speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  /* ---------- отображение испанского с артиклем ---------- */
+  /* ---------- форматирование испанского ---------- */
   function articleOf(x) {
     if (x.pos === 'm') return 'el';
     if (x.pos === 'f') return 'la';
@@ -71,12 +75,16 @@
   function fmtEs(x, withArt) {
     const cls = POS_CLS[x.pos] || 'pa';
     const art = withArt ? articleOf(x) : '';
-    const already = /^(el|la|los|las|un|una|al|del)\s/i.test(x.es);
-    const artHtml = (art && !already) ? `<span class="art">${art}</span>` : '';
+    const already = /^(el|la|los|las|un|una|al|del|en|de|a|por|para|con|sin|¿|¡)\b/i.test(x.es);
+    const hasComma = x.es.includes(',') || x.es.includes(':');
+    const isPl = x.note && x.note.includes('мн. ч.');
+    let finalArt = art;
+    if (art && isPl) finalArt = art === 'el' ? 'los' : 'las';
+    const artHtml = (finalArt && !already && !hasComma) ? `<span class="art">${finalArt}</span>` : '';
     return `<span class="${cls}">${artHtml}${esc(x.es)}</span>`;
   }
 
-  /* ---------- сохранение (localStorage + Supabase) ---------- */
+  /* ---------- сохранение (localStorage + Supabase через app.js) ---------- */
   function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify([...learned])); } catch (e) {} }
   let saveTimer;
   function saveCloud() {
@@ -86,8 +94,10 @@
         if (window.userData && window.currentUser) {
           await window.userData.set(KEY, [...learned]);
           $('#note').textContent = '☁️ Сохранено в профиле';
+        } else if (window.isGuest && window.authUser) {
+          $('#note').textContent = 'Гостевой режим: прогресс сохранён только в браузере';
         } else {
-          $('#note').textContent = 'Прогресс сохранён локально · войдите для облака';
+          $('#note').textContent = 'Войдите в аккаунт, чтобы прогресс сохранялся в профиле';
         }
       } catch (e) {
         console.error(e);
@@ -103,7 +113,7 @@
     try {
       if (window.userData && window.currentUser) {
         const s = await window.userData.get(KEY);
-        if (Array.isArray(s)) learned = new Set(s);
+        if (Array.isArray(s)) { learned = new Set(s); saveLocal(); }
       }
     } catch (e) { console.error(e); }
     start(); renderList();
@@ -111,7 +121,7 @@
   }
   const persist = () => { saveLocal(); saveCloud(); };
 
-  /* ---------- шапка и 2-уровневый фильтр ---------- */
+  /* ---------- шапка и 2-уровневый фильтр (Урок → Часть) ---------- */
   function header() {
     const scope = uniq(ALL.filter(inScope));
     const done = scope.filter(x => learned.has(x.k)).length, total = scope.length;
@@ -121,7 +131,7 @@
     $('#prog').style.width = pct + '%';
 
     $('#lesChips').innerHTML =
-      `<button class="chip${fLesson === 'all' ? ' on' : ''}" data-l="all">Все уроки</button>` +
+      `<button class="chip${fLesson === 'all' ? ' on' : ''}" data-l="all">Все (${uniq(ALL).length})</button>` +
       LESSONS.map(l => `<button class="chip${fLesson === l ? ' on' : ''}" data-l="${l}">Урок ${l}</button>`).join('');
 
     const subGroups = fLesson === 'all' ? [] : GROUPS.filter(g => g.lesson === fLesson);
@@ -133,19 +143,18 @@
     $('#dirChips').innerHTML =
       [['es', 'ES → RU'], ['ru', 'RU → ES']]
         .map(([k, t]) => `<button class="chip${dir === k ? ' on' : ''}" data-d="${k}">${t}</button>`).join('') +
-      `<button class="chip${autoSpeak ? ' on' : ''}" data-o="speak">🔊 Автоозвучка</button>` +
+      `<button class="chip${autoSpeak ? ' on' : ''}" data-o="speak">🔊 Авто</button>` +
       `<button class="chip${showGender ? ' on' : ''}" data-o="gender">🏷️ Род</button>`;
   }
 
   /* ---------- нормализация и проверка ввода ---------- */
   const normRu = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\s\-]/g, ' ').replace(/\s+/g, ' ').trim();
   const ruToks = r => String(r).replace(/\([^)]*\)/g, ' ').split(/[;,]/).map(normRu).filter(Boolean);
-
   const stripArt = s => s.replace(/^(el|la|los|las|un|una)\s+/i, '');
   const cleanEs = s => String(s).toLowerCase().replace(/[¿¡?!.,]/g, '').replace(/\s+/g, ' ').trim();
   const plainEs = s => cleanEs(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const esVars = s => {
-    const raw = [s, s.replace(/\([^)]*\)/g, '')].concat(s.split(/[,/]/));
+    const raw = [s, s.replace(/\([^)]*\)/g, '')].concat(s.split(/[,/:]/));
     const out = [];
     raw.forEach(v => {
       const c = cleanEs(v);
@@ -166,7 +175,6 @@
     }
     return { ok: false };
   }
-
   function checkRu(input, target, allVals) {
     const e = ruToks(target), u = ruToks(input);
     if (!u.length) return null;
@@ -175,11 +183,10 @@
     return { ok };
   }
 
-  /* ---------- клавиатура испанских букв ---------- */
+  /* ---------- клавиатура диакритики ---------- */
   const ES_KEYS = ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ', '¿', '¡'];
   function renderCardKb() {
-    const kb = $('#esKb');
-    if (!kb) return;
+    const kb = $('#esKb'); if (!kb) return;
     const show = queue.length && dir === 'ru';
     kb.style.display = show ? 'flex' : 'none';
     kb.innerHTML = show ? ES_KEYS.map(c => `<button type="button" data-ins="${c}">${c}</button>`).join('') : '';
@@ -189,8 +196,7 @@
     const a = el.selectionStart == null ? el.value.length : el.selectionStart;
     const b = el.selectionEnd == null ? a : el.selectionEnd;
     el.value = el.value.slice(0, a) + ch + el.value.slice(b);
-    el.focus();
-    el.setSelectionRange(a + ch.length, a + ch.length);
+    el.focus(); el.setSelectionRange(a + ch.length, a + ch.length);
   }
   $('#esKb').addEventListener('mousedown', e => e.preventDefault());
   $('#esKb').addEventListener('click', e => {
@@ -205,10 +211,8 @@
     renderDeck();
   }
   function mk(x, cls) {
-    const c = document.createElement('div');
-    c.className = 'card ' + cls;
-    const pCls = POS_CLS[x.pos] || 'pa';
-    const pLab = POS_LABEL[x.pos] || '';
+    const c = document.createElement('div'); c.className = 'card ' + cls;
+    const pCls = POS_CLS[x.pos] || 'pa', pLab = POS_LABEL[x.pos] || '';
     const front = dir === 'es'
       ? `<button type="button" class="spk" data-spk="${esc(x.es)}" title="Озвучить (S)">🔊</button>
          <div class="big es">${fmtEs(x, showGender)}</div>
@@ -227,13 +231,9 @@
     return c;
   }
   function resetInput() {
-    const i = $('#esIn');
-    i.value = '';
-    i.className = '';
+    const i = $('#esIn'); i.value = ''; i.className = '';
     i.placeholder = dir === 'es' ? 'Введите перевод по-русски…' : 'Введите слово по-испански (можно без артикля)…';
-    $('#esRes').textContent = '';
-    $('#esRes').className = 'pyres';
-    busy = false;
+    $('#esRes').textContent = ''; $('#esRes').className = 'pyres'; busy = false;
   }
   function renderDeck() {
     header(); resetInput(); renderCardKb();
@@ -258,24 +258,20 @@
     c.onpointerdown = e => {
       if (e.target.closest('.spk')) return;
       drag = true; moved = false; dx = 0; x0 = e.clientX;
-      c.setPointerCapture(e.pointerId);
-      c.style.transition = 'none';
+      c.setPointerCapture(e.pointerId); c.style.transition = 'none';
     };
     c.onpointermove = e => {
       if (!drag) return;
-      dx = e.clientX - x0;
-      if (Math.abs(dx) > 6) moved = true;
+      dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true;
       c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
       sR.style.opacity = Math.max(0, Math.min(1, dx / 90));
       sL.style.opacity = Math.max(0, Math.min(1, -dx / 90));
     };
     c.onpointerup = () => {
-      if (!drag) return;
-      drag = false;
+      if (!drag) return; drag = false;
       if (!moved) {
-        const flipped = c.classList.toggle('flip');
-        c.style.transform = '';
-        if (autoSpeak && flipped && queue[0]) speak(queue[0].es);
+        const fl = c.classList.toggle('flip'); c.style.transform = '';
+        if (autoSpeak && fl && queue[0]) speak(queue[0].es);
         return;
       }
       if (Math.abs(dx) > 90) go(dx > 0, c);
@@ -285,24 +281,20 @@
     c.onpointercancel = () => { drag = false; c.style.transform = ''; };
   }
   $('#deck').addEventListener('click', e => {
-    const b = e.target.closest('.spk');
-    if (b) { e.stopPropagation(); speak(b.dataset.spk, b); }
+    const b = e.target.closest('.spk'); if (b) { e.stopPropagation(); speak(b.dataset.spk, b); }
   });
   function go(ok, c) {
     c = c || $('.card.top'); if (!c || !queue.length) return;
     c.style.transition = 'transform .3s,opacity .3s';
-    c.style.transform = `translateX(${ok ? 600 : -600}px) rotate(${ok ? 30 : -30}deg)`;
-    c.style.opacity = 0;
-    const x = queue.shift();
-    hist.push({ x, ok });
+    c.style.transform = `translateX(${ok ? 600 : -600}px) rotate(${ok ? 30 : -30}deg)`; c.style.opacity = 0;
+    const x = queue.shift(); hist.push({ x, ok });
     if (ok) { learned.add(x.k); persist(); }
     else {
-      /* Умный повтор: ставим слово через 3–4 карточки, а не в самый конец */
       const pos = Math.min(queue.length, 3 + (Math.random() * 2 | 0));
       queue.splice(pos, 0, x);
     }
     busy = true;
-    setTimeout(() => { renderDeck(); renderList(); }, 250);
+    setTimeout(() => { renderDeck(); renderList(); }, 260);
   }
   $('#bOk').onclick = () => { if (!busy) go(true); };
   $('#bNo').onclick = () => { if (!busy) go(false); };
@@ -333,7 +325,7 @@
       res.innerHTML = '✓ Верно: ' + (dir === 'es' ? esc(x.ru) : fmtEs(x, true)) +
         (r.accentOk === false ? ' <span style="font-weight:400;opacity:.8">(проверь ударение)</span>' : '');
       if (autoSpeak) speak(x.es);
-      setTimeout(() => go(true), 1000);
+      setTimeout(() => go(true), 1050);
     } else {
       inp.className = ''; void inp.offsetWidth; inp.className = 'bad'; res.className = 'pyres bad';
       res.innerHTML = 'Правильно: ' + (dir === 'es' ? esc(x.ru) : fmtEs(x, true));
@@ -349,8 +341,8 @@
   });
   $('#lesChips').addEventListener('click', e => {
     const l = e.target.dataset.l; if (!l) return;
-    fLesson = l === 'all' ? 'all' : +l;
-    fGroup = 'all';
+    fLesson = l === 'all' ? 'all' : +l; fGroup = 'all';
+    try { localStorage.setItem('es_last_lesson', String(fLesson)); } catch (x) {}
     start(); renderList();
   });
   $('#grChips').addEventListener('click', e => {
@@ -361,7 +353,7 @@
   /* ---------- список ---------- */
   function renderList() {
     header();
-    $('#stChips').innerHTML = [['all', 'Все'], ['new', '⏳ Не выучено'], ['done', '✅ Выучено'], ['nouns', '🏷️ Только сущ.']]
+    $('#stChips').innerHTML = [['all', 'Все'], ['new', '⏳ Не выучено'], ['done', '✅ Выучено'], ['nouns', '🏷️ Сущ.'], ['verbs', '⚡ Глаголы']]
       .map(([k, t]) => `<button class="chip${fStatus === k ? ' on' : ''}" data-s="${k}">${t}</button>`).join('');
     const q = fQuery.trim().toLowerCase(), qp = plainEs(q);
     let out = '';
@@ -373,6 +365,7 @@
         if (fStatus === 'new' && d) return false;
         if (fStatus === 'done' && !d) return false;
         if (fStatus === 'nouns' && x.pos !== 'm' && x.pos !== 'f') return false;
+        if (fStatus === 'verbs' && x.pos !== 'v') return false;
         return !q || (x.es + ' ' + x.ru + ' ' + x.note).toLowerCase().includes(q) || (qp && plainEs(x.es).includes(qp));
       });
       if (!list.length) return;
@@ -394,21 +387,18 @@
   }
   function toggle(k) { learned.has(k) ? learned.delete(k) : learned.add(k); persist(); renderList(); start(); }
   $('#list').addEventListener('click', e => {
-    const sb = e.target.closest('.w-spk');
-    if (sb) { e.stopPropagation(); speak(sb.dataset.spk, sb); return; }
+    const sb = e.target.closest('.w-spk'); if (sb) { e.stopPropagation(); speak(sb.dataset.spk, sb); return; }
     const w = e.target.closest('.w'); if (w) toggle(w.dataset.w);
   });
   $('#list').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const w = e.target.closest('.w'); if (w) { e.preventDefault(); toggle(w.dataset.w); }
   });
-  $('#stChips').addEventListener('click', e => {
-    const s = e.target.dataset.s; if (s) { fStatus = s; renderList(); }
-  });
+  $('#stChips').addEventListener('click', e => { const s = e.target.dataset.s; if (s) { fStatus = s; renderList(); } });
   $('#q').addEventListener('input', e => { fQuery = e.target.value; renderList(); });
 
   /* =====================================================================
-     ТЕСТ (режимы: tr ES→RU, es RU→ES, gen Род el/la, aud На слух→RU)
+     ТЕСТ (tr ES→RU, es RU→ES, gen Род el/la, aud На слух→RU)
      ===================================================================== */
   const ID = CFG.id || 'es';
   const T_CFG = 'es_test_cfg_' + ID, T_ERR = 'es_test_err_' + ID;
@@ -436,7 +426,7 @@
     return uniq(p);
   }
   function tOpts(q) {
-    if (q.mode === 'gen') return [{ t: 'el (муж.)', v: 'el', ok: q.x.pos === 'm' }, { t: 'la (жен.)', v: 'la', ok: q.x.pos === 'f' }];
+    if (q.mode === 'gen') return [{ t: 'el (муж. род)', ok: q.x.pos === 'm' }, { t: 'la (жен. род)', ok: q.x.pos === 'f' }];
     const x = q.x, m = q.mode === 'aud' ? 'tr' : q.mode, ans = tDisp(x, m), seen = new Set([ans.toLowerCase()]);
     const okY = y => y.k !== x.k && !(m === 'tr' && normRu(y.ru) === normRu(x.ru));
     const un = arr => arr.filter(y => { const k = tDisp(y, m).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -463,6 +453,11 @@
     $('#tSetup').hidden = v !== 'setup'; $('#tRun').hidden = v !== 'run'; $('#tRes').hidden = v !== 'res';
     if (v === 'setup') tSetup();
   };
+  function lessonSelectedState(l) {
+    const ids = GROUPS.filter(g => g.lesson === l).map(g => g.id);
+    const n = ids.filter(id => T.groups.includes(id)).length;
+    return n === 0 ? 0 : n === ids.length ? 2 : 1;
+  }
   function tSetup() {
     const avail = tPool().length, cnt = T.n > 0 ? Math.min(T.n, avail) : avail;
     const ch = (a, v, l, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-${a}="${v}">${l}</button>`;
@@ -477,13 +472,21 @@
       </div>
       <div class="t-lab">Как отвечать</div>
       <div class="t-chips">${ch('tp', 'type', '⌨️ Печатать', T.input === 'type')}${ch('tp', 'mc', '🔘 Выбор из 4', T.input === 'mc')}</div>
-      <div class="t-lab">Разделы учебника</div>
-      <div class="t-chips">${ch('tg', 'all', 'Все', !T.groups.length)}${GROUPS.map(g => ch('tg', g.id, esc(g.short), T.groups.includes(g.id))).join('')}</div>
+      <div class="t-lab">Уроки и разделы</div>
+      <div class="t-chips">
+        ${ch('tl', 'all', 'Все уроки', !T.groups.length)}
+        ${LESSONS.map(l => {
+          const st = lessonSelectedState(l);
+          return ch('tl', l, 'Урок ' + l + (st === 1 ? ' •' : ''), st > 0);
+        }).join('')}
+        <button type="button" class="chip${tShowParts ? ' on' : ''}" data-tparts="1">${tShowParts ? '▴ Скрыть части' : '▾ По частям'}</button>
+      </div>
+      ${tShowParts ? `<div class="t-chips t-subchips">${GROUPS.map(g => ch('tg', g.id, esc(g.short), T.groups.includes(g.id))).join('')}</div>` : ''}
       <div class="t-chips" style="margin-top:8px">${[['all', 'Любые'], ['new', '⏳ Не выучено'], ['done', '✅ Выучено'], ['err', '❌ Ошибки (' + tErr.size + ')']].map(([v, l]) => ch('ts', v, l, T.status === v)).join('')}</div>
       <div class="t-lab">Сколько вопросов</div>
       <div class="t-chips">${[10, 20, 30, 50].map(n => ch('tn', n, n, T.n === n)).join('')}${ch('tn', 0, 'Все', T.n === 0)}<input class="t-n" id="tN" type="number" min="0" max="999" inputmode="numeric" placeholder="своё" value="${[10, 20, 30, 50, 0].includes(T.n) ? '' : T.n}"></div>
       <div class="t-lab">Проверка</div>
-      <div class="t-chips">${ch('tc', 'now', 'Сразу после ответа', T.check === 'now')}${ch('tc', 'end', 'В конце теста', T.check === 'end')}</div>
+      <div class="t-chips">${ch('tc', 'now', 'Сразу после ответа', T.check === 'now')}${ch('tc', 'end', 'Только в конце', T.check === 'end')}</div>
       <div class="t-lab">Дополнительно</div>
       <div class="t-chips">
         ${opt('strictAccents', 'Ударения обязательны')}${opt('allVals', 'Перевод: все значения')}
@@ -589,9 +592,19 @@
     if (d.opt !== undefined) { const q = tq[ti]; if (q && !q.done) tAnswer(q, '', +d.opt); return; }
     if (d.tm !== undefined) { const i = T.modes.indexOf(d.tm); if (i > -1) { if (T.modes.length > 1) T.modes.splice(i, 1); } else T.modes.push(d.tm); tSave(); tSetup(); return; }
     if (d.tp !== undefined) { T.input = d.tp; tSave(); tSetup(); return; }
+    if (d.tparts !== undefined) { tShowParts = !tShowParts; tSetup(); return; }
+    if (d.tl !== undefined) {
+      if (d.tl === 'all') T.groups = [];
+      else {
+        const l = +d.tl, ids = GROUPS.filter(g => g.lesson === l).map(g => g.id);
+        const allOn = ids.every(x => T.groups.includes(x));
+        if (allOn) T.groups = T.groups.filter(x => !ids.includes(x));
+        else T.groups = [...new Set(T.groups.concat(ids))];
+      }
+      tSave(); tSetup(); return;
+    }
     if (d.tg !== undefined) {
-      if (d.tg === 'all') T.groups = [];
-      else { const i = T.groups.indexOf(d.tg); if (i > -1) T.groups.splice(i, 1); else T.groups.push(d.tg); }
+      const i = T.groups.indexOf(d.tg); if (i > -1) T.groups.splice(i, 1); else T.groups.push(d.tg);
       tSave(); tSetup(); return;
     }
     if (d.ts !== undefined) { T.status = d.ts; tSave(); tSetup(); return; }
@@ -626,19 +639,90 @@
     }
   });
 
-  /* ---------- конспект с подвкладками ---------- */
-  function renderNotes() {
-    if (!NOTES.length) {
-      const tb = document.querySelector('.tabs [data-t="n"]'); if (tb) tb.remove();
-      const s = $('#n'); if (s) s.remove();
-      return;
+  /* ---------- Конспект + 20 неправильных глаголов + 40 имён ---------- */
+  const PERS = ['yo', 'tú', 'él / Ud.', 'nosotros', 'vosotros', 'ellos / Uds.'];
+  const TENSES = [
+    ['pres', 'Presente'],
+    ['pret', 'Indefinido (Simple)'],
+    ['fut',  'Futuro Simple'],
+    ['subP', 'Subjuntivo Pres.'],
+    ['subI', 'Subjuntivo Imp.'],
+    ['impA', 'Imperativo (+)'],
+    ['impN', 'Imperativo (−)']
+  ];
+  function nextVerbQuiz() {
+    const v = VERBS[Math.random() * VERBS.length | 0];
+    const ts = TENSES.slice(0, 5);
+    const [tk, tn] = ts[Math.random() * ts.length | 0];
+    let pi = Math.random() * 6 | 0;
+    if (v.inf === 'haber' && tk === 'pres') pi = 2;
+    vQuiz = { v, tk, tn, pi, ans: v[tk][pi].replace(/\s*\([^)]*\)/g, ''), done: false, ok: false, u: '' };
+  }
+  function renderVerbsTab() {
+    const v = VERBS[vIdx] || VERBS[0];
+    const pills = VERBS.map((x, i) => `<button type="button" class="chip${i === vIdx ? ' on' : ''}" data-vi="${i}">${esc(x.inf)}</button>`).join('');
+    const cards = TENSES.map(([tk, tn]) => `<div class="v-card"><h4>${tn}</h4>` +
+      v[tk].map((f, i) => `<div class="v-row" data-spk="${esc(f)}"><span>${PERS[i]}</span><b>${esc(f)}</b></div>`).join('') + `</div>`).join('');
+    let qHtml = '';
+    if (vQuiz) {
+      qHtml = `<div class="v-quiz">
+        <div class="t-ask">🎲 Тренажёр 20 глаголов · ${esc(vQuiz.tn)}</div>
+        <div style="margin:6px 0 8px;font:800 20px var(--serif)">${esc(vQuiz.v.inf)} <span style="color:var(--soft);font:600 14px var(--sans)">(${esc(vQuiz.v.ru)})</span> → <span class="pm">${PERS[vQuiz.pi]}</span></div>
+        <form id="vqForm" class="pyform" style="margin:0">
+          <input id="vqIn" type="text" placeholder="введите форму…" value="${esc(vQuiz.u)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${vQuiz.done ? ' disabled' : ''}>
+          <button type="submit">${vQuiz.done ? 'Дальше →' : 'OK'}</button>
+        </form>
+        ${vQuiz.done ? `<div class="pyres ${vQuiz.ok ? 'good' : 'bad'}" style="margin-top:6px">${vQuiz.ok ? '✓ Верно: ' : '✗ Правильно: '}<b>${esc(vQuiz.ans)}</b></div>` : ''}
+      </div>`;
     }
-    $('#nChips').innerHTML = NOTES.map((x, i) => `<button class="chip${i === nIdx ? ' on' : ''}" data-ni="${i}">${esc(x.title)}</button>`).join('');
-    $('#nBody').innerHTML = NOTES[nIdx].html;
+    return `<div class="rule verb">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">${esc(v.inf)} — ${esc(v.ru)}</h3>
+        <button type="button" class="chip${vQuiz ? ' on' : ''}" id="vqToggle">🎲 Мини-квиз</button>
+      </div>
+      <div class="v-pills">${pills}</div>
+      <p style="font-size:13px;color:var(--soft)">Participio: <code>${esc(v.part)}</code> · Gerundio: <code>${esc(v.ger)}</code> · тап по любой форме — озвучить 🔊</p>
+      ${qHtml}
+      <div class="v-grid">${cards}</div>
+    </div>`;
+  }
+  function renderNamesTab() {
+    return `<div class="rule">
+      <h3>Сокращения испанских имён</h3>
+      <p>Часто встречаются в текстах и диалогах учебника (<i>Pepe, Paco, Pili, Lola, Nacho…</i>). Нажми на имя, чтобы услышать произношение 🔊</p>
+      <div class="names-grid">` +
+      NAMES.map(([sh, g, full]) => `<div class="nm-item" data-spk="${esc(sh)}"><div><b class="${g === 'm' ? 'pm' : 'pf'}">${esc(sh)}</b><small>${esc(full)}</small></div><span>🔊</span></div>`).join('') +
+      `</div></div>`;
+  }
+  function renderNotes() {
+    const tabs = NOTES.map(x => x.title).concat(['20 глаголов', 'Имена']);
+    $('#nChips').innerHTML = tabs.map((t, i) => `<button class="chip${i === nIdx ? ' on' : ''}" data-ni="${i}">${esc(t)}</button>`).join('');
+    if (nIdx < NOTES.length) $('#nBody').innerHTML = NOTES[nIdx].html;
+    else if (nIdx === NOTES.length) $('#nBody').innerHTML = renderVerbsTab();
+    else $('#nBody').innerHTML = renderNamesTab();
   }
   $('#nChips').addEventListener('click', e => {
     const i = e.target.dataset.ni; if (i === undefined) return;
     nIdx = +i; renderNotes();
+  });
+  $('#nBody').addEventListener('click', e => {
+    const vi = e.target.closest('[data-vi]');
+    if (vi) { vIdx = +vi.dataset.vi; renderNotes(); return; }
+    if (e.target.closest('#vqToggle')) { if (vQuiz) vQuiz = null; else nextVerbQuiz(); renderNotes(); return; }
+    const sp = e.target.closest('[data-spk]');
+    if (sp) speak(sp.dataset.spk);
+  });
+  $('#nBody').addEventListener('submit', e => {
+    if (e.target.id !== 'vqForm' || !vQuiz) return;
+    e.preventDefault();
+    if (vQuiz.done) { nextVerbQuiz(); renderNotes(); const el = $('#vqIn'); if (el) el.focus(); return; }
+    const val = ($('#vqIn').value || '').trim();
+    if (!val) return;
+    vQuiz.u = val; vQuiz.done = true;
+    const r = checkEs(val, vQuiz.ans, false);
+    vQuiz.ok = !!(r && r.ok);
+    if (autoSpeak) speak(vQuiz.ans);
+    renderNotes();
   });
 
   /* ---------- вкладки ---------- */
