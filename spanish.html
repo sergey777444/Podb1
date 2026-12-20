@@ -4,46 +4,45 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Испанский: Español en vivo — ФЛ1-ПОДб-11</title>
-<style>
-/* Фоллбэк-переменные на случай локального открытия без theme.css */
-:root{
-  --bg:#131624;--card:#1b2036;--line:#2d3556;--ink:#eef1ff;--soft:#98a2c7;
-  --blue:#7aa2ff;--blue-s:#3b5294;--red:#ff7b63;--green:#4fd1a0;--yel:#f6c85f;
-  --ok-bg:rgba(79,209,160,.14);--no-bg:rgba(255,123,99,.14);
-  --shc:rgba(0,0,0,.45);--sh:4px 4px 0 var(--shc);--bar-h:12px;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --serif:Georgia,"Times New Roman",serif;
-}
-</style>
 <link rel="stylesheet" href="theme.css?v=2">
 <link rel="stylesheet" href="es.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.js"></script>
 <script src="words-spanish.js?v=1"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 <style>
 :root{
   --safe-l:env(safe-area-inset-left,0px);
   --safe-r:env(safe-area-inset-right,0px);
 }
-html,body{overscroll-behavior-x:none}
+
+/* Защита от случайного смахивания страницы «Назад/Вперёд» в Safari */
+html,body{
+  overscroll-behavior-x:none;
+}
 #deck,#deck .card,#deck .fc{
   touch-action:none!important;
   overscroll-behavior:none;
   -webkit-user-select:none;
   user-select:none;
 }
+
+/* Базовая ширина на планшетах */
 body .container.narrow{
   width:min(760px, calc(100% - 40px - var(--safe-l) - var(--safe-r)));
   max-width:none;
   padding-top:calc(var(--bar-h) + 8px);
 }
+
+/* 1. iPad ПОРТРЕТ */
 @media (min-width: 700px) and (orientation: portrait) {
   body .container.narrow{width:min(720px, calc(100% - 48px))}
-  .deck{height:350px}
+  .deck{height:360px}
   .ctl{gap:24px}
   .ctl button{width:68px;height:68px;font-size:26px}
   .ctl .sm{width:52px;height:52px}
 }
+
+/* 2. iPad АЛЬБОМ (от 900px): слева управление и уроки, справа карточка + пульт */
 @media (min-width: 900px) and (orientation: landscape) {
   body .container.narrow{
     width:calc(100% - 56px - var(--safe-l) - var(--safe-r));
@@ -54,25 +53,57 @@ body .container.narrow{
     column-gap:24px;
     align-items:start;
   }
-  .hero{grid-column:1;padding:14px 16px;margin-bottom:12px}
+
+  .hero{
+    grid-column:1;
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
   .hero::after{display:none}
   .hero .badge{margin-bottom:6px}
   .hero h1{font-size:22px;line-height:1.15}
   .hero p{margin-top:6px;font-size:13px}
-  .hero .legend{margin-top:8px;font-size:11.5px}
+  .hero .legend{margin-top:8px;font-size:12px}
 
   nav.tabs{
-    grid-column:1;position:static;margin:0 0 12px;padding:0;
-    background:transparent;display:grid;grid-template-columns:1fr 1fr;gap:6px;
+    grid-column:1;
+    position:static;
+    margin:0 0 12px;
+    padding:0;
+    background:transparent;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
   }
   nav.tabs button{padding:9px 8px;font-size:13px}
 
-  .box.panel{grid-column:1;padding:14px;margin-bottom:0}
-  .box.panel .chips.scroll{flex-wrap:wrap;overflow:visible;padding:4px 0 0;gap:6px}
-  .box.panel .chips.scroll button,.box.panel .chips.scroll .chip{font-size:12.5px;padding:6px 10px}
+  .box.panel{
+    grid-column:1;
+    padding:14px;
+    margin-bottom:0;
+  }
+  .box.panel .chips.scroll{
+    flex-wrap:wrap;
+    overflow:visible;
+    padding:4px 0 0;
+    gap:6px;
+  }
+  .box.panel .chips.scroll button,
+  .box.panel .chips.scroll .chip{
+    font-size:12.5px;
+    padding:6px 10px;
+  }
 
-  section.pane{grid-column:2;grid-row:1 / span 6;min-width:0}
-  .note{grid-column:2;grid-row:7;min-width:0}
+  section.pane{
+    grid-column:2;
+    grid-row:1 / span 6;
+    min-width:0;
+  }
+  .note{
+    grid-column:2;
+    grid-row:7;
+    min-width:0;
+  }
 
   #c.pane.on{
     display:grid;
@@ -81,18 +112,26 @@ body .container.narrow{
     align-items:center;
   }
   #dirChips{grid-column:1;margin:0 0 8px}
-  #deck{grid-column:1;height:310px;margin:6px 0 10px}
+  #deck{grid-column:1;height:310px;margin:6px 0 12px}
   #esForm{grid-column:1;margin-top:6px}
   #esKb{grid-column:1}
   #esRes{grid-column:1}
   #c .hint{grid-column:1 / -1;text-align:center;margin-top:8px}
 
   #c .ctl{
-    grid-column:2;grid-row:2 / span 3;
-    flex-direction:column;justify-content:center;align-items:center;
-    gap:16px;margin:0;padding:14px 8px;
-    background:var(--card);border:2px solid var(--line);
-    border-radius:999px;box-shadow:var(--sh);align-self:center;
+    grid-column:2;
+    grid-row:2 / span 3;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:14px 8px;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:999px;
+    box-shadow:var(--sh);
+    align-self:center;
   }
   #c .ctl .ok{order:1;width:64px;height:64px;font-size:26px}
   #c .ctl .sm{order:2;width:48px;height:48px;font-size:18px}
@@ -103,12 +142,12 @@ body .container.narrow{
 <body>
 <div class="container narrow">
   <header class="hero">
-    <span class="badge">🎓 Español en vivo</span>
-    <h1>🇪🇸 Испанский · Живой курс</h1>
-    <p>Словарь, озвучка, тренажёр рода, тесты и конспект по урокам</p>
+    <span class="badge">🎓 ФЛ1 • ПОДб-11</span>
+    <h1>🇪🇸 Испанский · Español en vivo</h1>
+    <p>Уроки 1–7: словарь, озвучка, род, 20 глаголов и конспект</p>
     <div class="legend">
-      <span class="pm">el · муж.</span>
-      <span class="pf">la · жен.</span>
+      <span class="pm">el · м.р.</span>
+      <span class="pf">la · ж.р.</span>
       <span class="pv">глагол</span>
       <span class="pa">прил. / выр.</span>
     </div>
@@ -132,7 +171,7 @@ body .container.narrow{
     <div class="chips" id="dirChips"></div>
     <div class="deck" id="deck"></div>
     <form class="pyform" id="esForm" autocomplete="off">
-      <input id="esIn" type="text" placeholder="Введите слово или перевод…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <input id="esIn" type="text" placeholder="Введите перевод по-русски…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <button type="submit">Проверить</button>
     </form>
     <div class="es-kb" id="esKb"></div>
@@ -142,7 +181,7 @@ body .container.narrow{
       <button class="sm" id="bUndo" aria-label="Вернуть">↺</button>
       <button class="ok" id="bOk" aria-label="Выучил">✓</button>
     </div>
-    <p class="hint">Тап — перевернуть · вправо — выучил · влево — повторить (вернётся через 3–4 карты) · S — озвучить</p>
+    <p class="hint">Тап — перевернуть · вправо — выучил · влево — повторить (через 3–4 карты) · S — озвучить</p>
   </section>
 
   <section id="l" class="pane">
@@ -166,12 +205,7 @@ body .container.narrow{
   <div class="note" id="note"></div>
 </div>
 
-<script>
-window.ES_CFG = {
-  id: 'espanol_en_vivo',
-  key: 'spanish_en_vivo_learned'
-};
-</script>
+<script>window.ES_CFG={id:'espanol_en_vivo',key:'spanish_learned_words'};</script>
 <script src="es-app.js?v=1"></script>
 <script>
 (function(){
